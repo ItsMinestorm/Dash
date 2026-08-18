@@ -337,24 +337,55 @@
         });
 
         // Timer
-        let timerSeconds = 1500, timerInterval = null;
+        let timerSeconds = 1500, timerInterval = null, timerEndTarget = null;
         function updateTimerDisplay() {
             const m = Math.floor(timerSeconds / 60), s = timerSeconds % 60;
             document.getElementById('timer-display').innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
         }
+        function saveTimerState() {
+            if (timerEndTarget !== null && timerSeconds > 0) {
+                localStorage.setItem('study_hub_timer', JSON.stringify({ target: timerEndTarget, initial: timerInitial }));
+            } else {
+                localStorage.removeItem('study_hub_timer');
+            }
+        }
         function setTimer() {
             const v = parseInt(document.getElementById('timer-mins').value);
-            if (!isNaN(v) && v >= 0) { pauseTimer(); timerSeconds = v * 60; updateTimerDisplay(); }
+            if (!isNaN(v) && v >= 0) { pauseTimer(); timerSeconds = v * 60; timerInitial = v * 60; timerEndTarget = null; updateTimerDisplay(); saveTimerState(); }
         }
         function startTimer() {
             if (timerInterval) return;
+            timerEndTarget = Date.now() + timerSeconds * 1000;
+            saveTimerState();
             timerInterval = setInterval(() => {
-                if (timerSeconds > 0) { timerSeconds--; updateTimerDisplay(); }
-                else { pauseTimer(); playBeepSound(); alert('Timer finished!'); }
-            }, 1000);
+                const remaining = Math.round((timerEndTarget - Date.now()) / 1000);
+                if (remaining > 0) { timerSeconds = remaining; updateTimerDisplay(); }
+                else { timerSeconds = 0; updateTimerDisplay(); pauseTimer(); timerEndTarget = null; saveTimerState(); playBeepSound(); alert('Timer finished!'); }
+            }, 250);
         }
-        function pauseTimer() { clearInterval(timerInterval); timerInterval = null; }
-        function resetTimer() { pauseTimer(); timerSeconds = 1500; updateTimerDisplay(); }
+        function pauseTimer() { clearInterval(timerInterval); timerInterval = null; timerEndTarget = null; saveTimerState(); }
+        function resetTimer() { pauseTimer(); timerSeconds = 1500; timerInitial = 1500; timerEndTarget = null; updateTimerDisplay(); saveTimerState(); }
+
+        // Restore timer on load
+        let timerInitial = 1500;
+        function restoreTimer() {
+            const saved = JSON.parse(localStorage.getItem('study_hub_timer') || 'null');
+            if (saved && saved.target) {
+                const remaining = Math.round((saved.target - Date.now()) / 1000);
+                timerInitial = saved.initial || 1500;
+                if (remaining > 0) {
+                    timerSeconds = remaining;
+                    updateTimerDisplay();
+                    startTimer();
+                } else {
+                    timerSeconds = 0;
+                    updateTimerDisplay();
+                    localStorage.removeItem('study_hub_timer');
+                    playBeepSound();
+                    alert('Timer finished while you were away!');
+                }
+            }
+        }
 
         // Stopwatch
         let swStart = 0, swElapsed = 0, swInterval = null, laps = [];
@@ -369,10 +400,21 @@
                 swInterval = setInterval(() => { swElapsed = Date.now() - swStart; updateSWDisplay(); }, 10);
                 btn.innerHTML = '<i class="fas fa-pause text-[9px] mr-1"></i>Stop';
                 btn.className = 'bg-amber-500 text-white py-2.5 rounded-xl text-xs font-bold hover:bg-amber-600 transition';
+                saveSWState();
             } else {
                 clearInterval(swInterval); swInterval = null;
                 btn.innerHTML = '<i class="fas fa-play text-[9px] mr-1"></i>Start';
                 btn.className = 'bg-black text-white py-2.5 rounded-xl text-xs font-bold hover:bg-gray-800 transition';
+                saveSWState();
+            }
+        }
+        function saveSWState() {
+            if (swInterval !== null && swElapsed > 0) {
+                localStorage.setItem('study_hub_stopwatch', JSON.stringify({ start: swStart, laps }));
+            } else if (swElapsed > 0) {
+                localStorage.setItem('study_hub_stopwatch', JSON.stringify({ elapsed: swElapsed, laps }));
+            } else {
+                localStorage.removeItem('study_hub_stopwatch');
             }
         }
         function lapStopwatch() {
@@ -382,6 +424,7 @@
             c.classList.remove('hidden');
             c.innerHTML = laps.map((l,i) => `<div class="flex justify-between border-b border-gray-100 pb-0.5"><span class="text-gray-400">Lap ${i+1}</span><span class="font-bold">${l}</span></div>`).join('');
             c.scrollTop = c.scrollHeight;
+            saveSWState();
         }
         function resetStopwatch() {
             clearInterval(swInterval); swInterval = null; swElapsed = 0; laps = [];
@@ -391,6 +434,30 @@
             const btn = document.getElementById('sw-start-btn');
             btn.innerHTML = '<i class="fas fa-play text-[9px] mr-1"></i>Start';
             btn.className = 'bg-black text-white py-2.5 rounded-xl text-xs font-bold hover:bg-gray-800 transition';
+            localStorage.removeItem('study_hub_stopwatch');
+        }
+
+        function restoreStopwatch() {
+            const saved = JSON.parse(localStorage.getItem('study_hub_stopwatch') || 'null');
+            if (saved) {
+                if (saved.start) {
+                    swStart = saved.start;
+                    swElapsed = Date.now() - swStart;
+                    laps = saved.laps || [];
+                    updateSWDisplay();
+                    toggleStopwatch();
+                } else if (saved.elapsed) {
+                    swElapsed = saved.elapsed;
+                    laps = saved.laps || [];
+                    updateSWDisplay();
+                    if (laps.length > 0) {
+                        const c = document.getElementById('laps-container');
+                        c.classList.remove('hidden');
+                        c.innerHTML = laps.map((l,i) => `<div class="flex justify-between border-b border-gray-100 pb-0.5"><span class="text-gray-400">Lap ${i+1}</span><span class="font-bold">${l}</span></div>`).join('');
+                        c.scrollTop = c.scrollHeight;
+                    }
+                }
+            }
         }
 
         // Alarms
@@ -424,6 +491,8 @@
 
         renderAlarms();
         updateTimerDisplay();
+        restoreTimer();
+        restoreStopwatch();
     </script>
 </body>
 </html>
