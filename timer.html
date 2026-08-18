@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timers & Alarms - Study Hub</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Interact.js for dragging and resizing windows in rainy mode -->
+    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            overflow: hidden;
+        }
+        /* Dynamic Background Slideshow Container */
+        #rainy-bg-container {
+            position: fixed;
+            inset: 0;
+            z-index: -10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+        }
+        body.rainy-active #rainy-bg-container {
+            opacity: 0.6;
+        }
+        /* Workspace cards layout */
+        .workspace-card {
+            transition: box-shadow 0.2s ease;
+            touch-action: none;
+            user-select: none;
+        }
+        /* Minimized Taskbar Sidebar */
+        #minimized-taskbar {
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        body.taskbar-hidden #minimized-taskbar {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(20px);
+        }
+    </style>
+</head>
+<body class="bg-black text-white h-screen w-screen flex flex-col justify-center items-center p-4 font-sans select-none">
+
+    <!-- Nature / Lofi Photo Slideshow Background -->
+    <div id="rainy-bg-container"></div>
+
+    <!-- Minimized Taskbar Sidebar (Visible in Rainy Mode) -->
+    <div id="minimized-taskbar" class="fixed right-4 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-50 opacity-0 pointer-events-none transition-all">
+        <!-- Injected dynamically when cards are minimized -->
+    </div>
+
+    <div class="w-full max-w-6xl mx-auto flex flex-col gap-4 relative h-full justify-center">
+        
+        <!-- Top Navigation / Header -->
+        <header id="card-header" class="workspace-card bg-white text-black rounded-xl p-4 flex justify-between items-center shadow-lg z-20">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-lg text-xs font-bold transition">← Home</a>
+                <h2 class="text-xl font-bold">Timers & Alarms</h2>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="toggleRainyMode()" id="rainy-mode-btn" class="bg-gray-100 border border-gray-300 text-black px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-200 transition flex items-center gap-1.5">
+                    🌧️ Rainy Mode: <span id="rainy-status" class="text-gray-500">Off</span>
+                </button>
+                <span class="text-xs font-semibold bg-gray-100 px-3 py-1 rounded-lg">Study Tools</span>
+                <button onclick="minimizeCard('card-header', 'Navigation')" class="text-gray-400 hover:text-black font-bold px-2 py-0.5 rounded transition">🗕</button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main id="workspace" class="grid grid-cols-1 md:grid-cols-4 gap-4 h-[440px] relative items-center">
+            
+            <!-- Countdown Timer Card -->
+            <section id="card-timer" class="workspace-card bg-white text-black rounded-xl p-5 shadow-lg flex flex-col justify-between w-full h-[400px]">
+                <div class="flex justify-between items-center border-b pb-2 text-gray-700 cursor-move">
+                    <h3 class="font-bold text-sm">Countdown Timer ⇸</h3>
+                    <button onclick="minimizeCard('card-timer', 'Countdown')" class="text-gray-400 hover:text-black font-bold px-2 py-0.5 rounded transition">🗕</button>
+                </div>
+                
+                <div class="flex flex-col items-center justify-center my-auto">
+                    <div id="timer-display" class="text-4xl font-black tracking-wider mb-4">25:00</div>
+                    <div class="flex gap-2 mb-4">
+                        <input type="number" id="timer-mins" placeholder="Mins" min="0" max="99" class="w-16 border text-center p-1.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-black">
+                        <button onclick="setTimer()" class="bg-gray-200 text-black px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-300 transition">Set</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="startTimer()" class="bg-black text-white py-2 rounded-lg text-xs font-bold hover:bg-gray-800 transition">Start</button>
+                    <button onclick="pauseTimer()" class="bg-gray-200 text-black py-2 rounded-lg text-xs font-bold hover:bg-gray-300 transition">Pause</button>
+                    <button onclick="resetTimer()" class="bg-red-100 text-red-700 py-2 rounded-lg text-xs font-bold hover:bg-red-200 transition">Reset</button>
+                </div>
+            </section>
+
+            <!-- Stopwatch Card -->
+            <section id="card-stopwatch" class="workspace-card bg-white text-black rounded-xl p-5 shadow-lg flex flex-col justify-between w-full h-[400px]">
+                <div class="flex justify-between items-center border-b pb-2 text-gray-700 cursor-move">
+                    <h3 class="font-bold text-sm">Stopwatch ⇸</h3>
+                    <button onclick="minimizeCard('card-stopwatch', 'Stopwatch')" class="text-gray-400 hover:text-black font-bold px-2 py-0.5 rounded transition">🗕</button>
+                </div>
+                
+                <div class="flex flex-col items-center justify-center my-auto">
+                    <div id="stopwatch-display" class="text-4xl font-black tracking-wider mb-2">00:00.00</div>
+                    <div id="laps-container" class="w-full h-16 overflow-y-auto text-xs text-gray-600 space-y-1 px-2 border rounded-lg bg-gray-50 mb-2 hidden"></div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="sw-start-btn" onclick="toggleStopwatch()" class="bg-black text-white py-2 rounded-lg text-xs font-bold hover:bg-gray-800 transition">Start</button>
+                    <button onclick="lapStopwatch()" class="bg-gray-200 text-black py-2 rounded-lg text-xs font-bold hover:bg-gray-300 transition">Lap</button>
+                    <button onclick="resetStopwatch()" class="bg-red-100 text-red-700 py-2 rounded-lg text-xs font-bold hover:bg-red-200 transition">Reset</button>
+                </div>
+            </section>
+
+            <!-- Quick Alarms Card -->
+            <section id="card-alarms" class="workspace-card bg-white text-black rounded-xl p-5 shadow-lg flex flex-col justify-between w-full h-[400px]">
+                <div class="flex justify-between items-center border-b pb-2 text-gray-700 cursor-move">
+                    <h3 class="font-bold text-sm">Quick Alarms ⇸</h3>
+                    <button onclick="minimizeCard('card-alarms', 'Alarms')" class="text-gray-400 hover:text-black font-bold px-2 py-0.5 rounded transition">🗕</button>
+                </div>
+                
+                <div class="flex flex-col gap-2 my-auto">
+                    <div class="flex gap-2">
+                        <input type="time" id="alarm-time-input" class="border p-1.5 rounded-lg text-sm flex-grow focus:outline-none focus:ring-2 focus:ring-black">
+                        <button onclick="addAlarm()" class="bg-black text-white px-4 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-800 transition">Add</button>
+                    </div>
+                    <div id="alarms-list" class="w-full h-36 overflow-y-auto space-y-1.5 pr-1">
+                        <p class="text-gray-400 text-xs text-center italic mt-10">No alarms set</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Real-Time Clock Card -->
+            <section id="card-clock" class="workspace-card bg-white text-black rounded-xl p-5 shadow-lg flex flex-col justify-between w-full h-[400px]">
+                <div class="flex justify-between items-center border-b pb-2 text-gray-700 cursor-move">
+                    <h3 class="font-bold text-sm">Clock ⇸</h3>
+                    <button onclick="minimizeCard('card-clock', 'Clock')" class="text-gray-400 hover:text-black font-bold px-2 py-0.5 rounded transition">🗕</button>
+                </div>
+                
+                <div class="flex flex-col items-center justify-center my-auto">
+                    <span class="text-xs uppercase tracking-widest text-gray-400 font-bold mb-2">Current Time</span>
+                    <div id="current-clock" class="text-3xl font-black tracking-wider text-black">00:00:00</div>
+                </div>
+
+                <div class="text-center text-xs text-gray-500 font-medium">
+                    Study Hub Session Active
+                </div>
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- Script Logic -->
+    <script>
+        // --- Idle Timer for Taskbar ---
+        let idleTimer = null;
+        function resetIdleTimer() {
+            if (!rainyModeActive) return;
+            document.body.classList.remove('taskbar-hidden');
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => {
+                if (rainyModeActive) {
+                    document.body.classList.add('taskbar-hidden');
+                }
+            }, 5000);
+        }
+
+        window.addEventListener('mousemove', resetIdleTimer);
+        window.addEventListener('keydown', resetIdleTimer);
+
+        // --- Audio Beep Generator for Alarms & Timers ---
+        function playBeepSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.2);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + 1.2);
+            } catch (e) {
+                console.log("AudioContext blocked or unsupported");
+            }
+        }
+
+        // --- Real-time Clock ---
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('current-clock').innerText = now.toLocaleTimeString();
+            checkAlarms(now);
+        }, 1000);
+
+        // --- Nature / Lofi Photo Slideshow Background ---
+        const backgroundImages = [
+            "https://images.unsplash.com/photo-1518495973542-4542c06a5843?q=80&w=1920&auto=format&fit=crop",
+            "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1920&auto=format&fit=crop",
+            "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?q=80&w=1920&auto=format&fit=crop",
+            "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?q=80&w=1920&auto=format&fit=crop",
+            "https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=1920&auto=format&fit=crop",
+            "https://images.unsplash.com/photo-1511497584788-876761142212?q=80&w=1920&auto=format&fit=crop",
+            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=1920&auto=format&fit=crop"
+        ];
+
+        let rainyModeActive = false;
+        let bgInterval = null;
+        let currentBgIndex = 0;
+        const minimizedCards = new Set();
+
+        function setRandomBackground() {
+            const bgContainer = document.getElementById('rainy-bg-container');
+            bgContainer.style.opacity = '0';
+            setTimeout(() => {
+                currentBgIndex = (currentBgIndex + 1) % backgroundImages.length;
+                bgContainer.style.backgroundImage = `url('${backgroundImages[currentBgIndex]}')`;
+                if (rainyModeActive) bgContainer.style.opacity = '0.6';
+            }, 400);
+        }
+
+        function toggleRainyMode() {
+            rainyModeActive = !rainyModeActive;
+            const body = document.body;
+            const statusSpan = document.getElementById('rainy-status');
+            const bgContainer = document.getElementById('rainy-bg-container');
+            const cards = document.querySelectorAll('.workspace-card');
+            const taskbar = document.getElementById('minimized-taskbar');
+
+            if (rainyModeActive) {
+                statusSpan.innerText = 'On';
+                statusSpan.className = 'text-emerald-600 font-bold';
+                
+                bgContainer.style.backgroundImage = `url('${backgroundImages[currentBgIndex]}')`;
+                bgContainer.style.opacity = '0.6';
+                bgInterval = setInterval(setRandomBackground, 30000);
+                
+                cards.forEach(card => {
+                    const rect = card.getBoundingClientRect();
+                    card.style.position = 'absolute';
+                    card.style.left = rect.left + 'px';
+                    card.style.top = rect.top + 'px';
+                    card.style.width = rect.width + 'px';
+                    card.style.height = rect.height + 'px';
+                    card.setAttribute('data-x', 0);
+                    card.setAttribute('data-y', 0);
+                });
+                body.classList.add('rainy-active');
+                taskbar.style.opacity = '1';
+                taskbar.style.pointerEvents = 'auto';
+                resetIdleTimer();
+            } else {
+                statusSpan.innerText = 'Off';
+                statusSpan.className = 'text-gray-500';
+                bgContainer.style.opacity = '0';
+                clearInterval(bgInterval);
+                body.classList.remove('rainy-active');
+                body.classList.remove('taskbar-hidden');
+                taskbar.style.opacity = '0';
+                taskbar.style.pointerEvents = 'none';
+
+                minimizedCards.forEach(id => restoreCard(id));
+                minimizedCards.clear();
+
+                cards.forEach(card => {
+                    card.style.transform = 'translate(0px, 0px)';
+                    card.style.position = '';
+                    card.style.left = '';
+                    card.style.top = '';
+                    card.style.width = '';
+                    card.style.height = '';
+                    card.removeAttribute('data-x');
+                    card.removeAttribute('data-y');
+                });
+            }
+        }
+
+        // --- Minimize & Taskbar Functions ---
+        function minimizeCard(cardId, title) {
+            if (!rainyModeActive) return;
+            const card = document.getElementById(cardId);
+            card.style.display = 'none';
+            minimizedCards.add(cardId);
+
+            const taskbar = document.getElementById('minimized-taskbar');
+            const btn = document.createElement('button');
+            btn.id = `taskbar-btn-${cardId}`;
+            btn.className = "bg-white text-black px-3 py-2 rounded-xl shadow-lg text-xs font-bold hover:bg-gray-100 transition flex items-center gap-1.5 border border-gray-300";
+            btn.innerHTML = `<span>📂</span> <span>${title}</span>`;
+            btn.onclick = () => restoreCard(cardId);
+            taskbar.appendChild(btn);
+            resetIdleTimer();
+        }
+
+        function restoreCard(cardId) {
+            const card = document.getElementById(cardId);
+            card.style.display = 'flex';
+            minimizedCards.delete(cardId);
+
+            const taskbarBtn = document.getElementById(`taskbar-btn-${cardId}`);
+            if (taskbarBtn) taskbarBtn.remove();
+            resetIdleTimer();
+        }
+
+        // --- Interact.js Setup for Draggable & Resizable Cards ---
+        interact('.workspace-card').draggable({
+            listeners: {
+                move (event) {
+                    if (!rainyModeActive) return; 
+                    const target = event.target;
+                    const x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx;
+                    const y = (parseFloat(target.getAttribute('data-y')) || 0) + event.dy;
+
+                    target.style.transform = `translate(${x}px, ${y}px)`;
+                    target.setAttribute('data-x', x);
+                    target.setAttribute('data-y', y);
+                    resetIdleTimer();
+                }
+            }
+        }).resizable({
+            edges: { left: true, right: true, bottom: true, top: true },
+            listeners: {
+                move (event) {
+                    if (!rainyModeActive) return;
+                    let target = event.target;
+                    let x = (parseFloat(target.getAttribute('data-x')) || 0);
+                    let y = (parseFloat(target.getAttribute('data-y')) || 0);
+
+                    target.style.width = event.rect.width + 'px';
+                    target.style.height = event.rect.height + 'px';
+
+                    x += event.deltaRect.left;
+                    y += event.deltaRect.top;
+
+                    target.style.transform = `translate(${x}px, ${y}px)`;
+                    target.setAttribute('data-x', x);
+                    target.setAttribute('data-y', y);
+                    resetIdleTimer();
+                }
+            },
+            modifiers: [
+                interact.modifiers.restrictSize({ min: { width: 200, height: 100 } })
+            ]
+        });
+
+        // --- Countdown Timer Logic ---
+        let timerSeconds = 1500;
+        let timerInterval = null;
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60);
+            const secs = timerSeconds % 60;
+            document.getElementById('timer-display').innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function setTimer() {
+            const minsInput = parseInt(document.getElementById('timer-mins').value);
+            if (!isNaN(minsInput) && minsInput >= 0) {
+                pauseTimer();
+                timerSeconds = minsInput * 60;
+                updateTimerDisplay();
+            }
+        }
+
+        function startTimer() {
+            if (timerInterval) return;
+            timerInterval = setInterval(() => {
+                if (timerSeconds > 0) {
+                    timerSeconds--;
+                    updateTimerDisplay();
+                } else {
+                    pauseTimer();
+                    playBeepSound();
+                    alert('Countdown timer finished!');
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timerSeconds = 1500;
+            updateTimerDisplay();
+        }
+
+        // --- Stopwatch Logic ---
+        let swStartTime = 0;
+        let swElapsedTime = 0;
+        let swInterval = null;
+        let laps = [];
+
+        function updateStopwatchDisplay() {
+            let totalMs = swElapsedTime;
+            let mins = Math.floor(totalMs / 60000);
+            let secs = Math.floor((totalMs % 60000) / 1000);
+            let ms = Math.floor((totalMs % 1000) / 10);
+            document.getElementById('stopwatch-display').innerText = 
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
+        }
+
+        function toggleStopwatch() {
+            const btn = document.getElementById('sw-start-btn');
+            if (!swInterval) {
+                swStartTime = Date.now() - swElapsedTime;
+                swInterval = setInterval(() => {
+                    swElapsedTime = Date.now() - swStartTime;
+                    updateStopwatchDisplay();
+                }, 10);
+                btn.innerText = 'Stop';
+                btn.className = 'bg-amber-600 text-white py-2 rounded-lg text-xs font-bold hover:bg-amber-700 transition';
+            } else {
+                clearInterval(swInterval);
+                swInterval = null;
+                btn.innerText = 'Start';
+                btn.className = 'bg-black text-white py-2 rounded-lg text-xs font-bold hover:bg-gray-800 transition';
+            }
+        }
+
+        function lapStopwatch() {
+            if (!swInterval && swElapsedTime === 0) return;
+            laps.push(document.getElementById('stopwatch-display').innerText);
+            const container = document.getElementById('laps-container');
+            container.classList.remove('hidden');
+            container.innerHTML = laps.map((l, i) => `<div class="flex justify-between border-b pb-0.5"><span>Lap ${i+1}</span><span class="font-bold">${l}</span></div>`).join('');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function resetStopwatch() {
+            clearInterval(swInterval);
+            swInterval = null;
+            swElapsedTime = 0;
+            laps = [];
+            updateStopwatchDisplay();
+            const container = document.getElementById('laps-container');
+            container.classList.add('hidden');
+            container.innerHTML = '';
+            const btn = document.getElementById('sw-start-btn');
+            btn.innerText = 'Start';
+            btn.className = 'bg-black text-white py-2 rounded-lg text-xs font-bold hover:bg-gray-800 transition';
+        }
+
+        // --- Alarms Logic ---
+        let alarms = JSON.parse(localStorage.getItem('study_hub_alarms')) || [];
+
+        function renderAlarms() {
+            const list = document.getElementById('alarms-list');
+            if (alarms.length === 0) {
+                list.innerHTML = `<p class="text-gray-400 text-xs text-center italic mt-10">No alarms set</p>`;
+                return;
+            }
+            list.innerHTML = alarms.map((a, index) => `
+                <div class="flex justify-between items-center bg-gray-50 p-2 rounded-lg border text-xs">
+                    <span class="font-bold text-sm">${a.time}</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="${a.active ? 'text-emerald-600 font-bold' : 'text-gray-400'}">${a.active ? 'Active' : 'Off'}</span>
+                        <button onclick="toggleAlarm(${index})" class="px-2 py-1 bg-gray-200 rounded hover:bg-gray-300 font-semibold">${a.active ? 'Disable' : 'Enable'}</button>
+                        <button onclick="deleteAlarm(${index})" class="text-red-600 hover:text-red-800 font-bold px-1">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addAlarm() {
+            const timeVal = document.getElementById('alarm-time-input').value;
+            if (timeVal) {
+                alarms.push({ time: timeVal, active: true });
+                localStorage.setItem('study_hub_alarms', JSON.stringify(alarms));
+                renderAlarms();
+            }
+        }
+
+        function toggleAlarm(index) {
+            alarms[index].active = !alarms[index].active;
+            localStorage.setItem('study_hub_alarms', JSON.stringify(alarms));
+            renderAlarms();
+        }
+
+        function deleteAlarm(index) {
+            alarms.splice(index, 1);
+            localStorage.setItem('study_hub_alarms', JSON.stringify(alarms));
+            renderAlarms();
+        }
+
+        function checkAlarms(now) {
+            const currentTimeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            alarms.forEach(a => {
+                if (a.active && a.time === currentTimeStr && now.getSeconds() === 0) {
+                    playBeepSound();
+                    alert(`Alarm ringing for ${a.time}!`);
+                }
+            });
+        }
+
+        renderAlarms();
+        updateTimerDisplay();
+    </script>
+</body>
+</html>
