@@ -3,64 +3,123 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Python 3.11.x - IDLE Editor</title>
+    <title>Python IDE - Study Hub</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/pyodide/v0.26.0/full/pyodide.js"></script>
+    <script>
+        tailwind.config = { theme: { extend: { animation: { 'fade-up':'fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards' }, keyframes: { fadeUp:{ '0%':{opacity:'0',transform:'translateY(16px)'},'100%':{opacity:'1',transform:'translateY(0)'} } } } } }
+    </script>
     <style>
-        body { background-color: #f0f0f0; font-family: Consolas, Monaco, "Courier New", Courier, monospace; }
-        .idle-window { box-shadow: 4px 4px 15px rgba(0, 0, 0, 0.2); border: 1px solid #7a7a7a; }
-        .idle-menu { background-color: #f5f5f5; border-bottom: 1px solid #dcdcdc; }
-        textarea, pre { line-height: 1.5rem; font-size: 13px; }
+        * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        body { background: #08080c; overflow: hidden; }
+        .grad-card { background: linear-gradient(135deg, #111118 0%, #16162a 100%); border: 1px solid rgba(255,255,255,0.05); }
+        .dock { backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); }
+        .dock-btn { transition: all 0.2s ease; }
+        .dock-btn:hover { transform: translateY(-2px); }
+        .dock-btn:active { transform: scale(0.92); }
+        #code-editor { font-family: 'Consolas', 'Monaco', 'Courier New', monospace; line-height: 1.6; tab-size: 4; }
+        #line-numbers { font-family: 'Consolas', 'Monaco', 'Courier New', monospace; line-height: 1.6; }
+        #code-editor::placeholder { color: rgba(255,255,255,0.15); }
+        @media (max-width: 640px) {
+            header { flex-direction: column !important; gap: 8px !important; }
+            header .flex.items-center.gap-2 { flex-wrap: wrap; justify-content: center; }
+            .flex-1.bg-\[\#0c0c14\] { flex: 1.2 !important; min-height: 200px; }
+            #code-editor { font-size: 10px !important; }
+            #line-numbers { font-size: 10px !important; }
+            #output-console, pre#output-console { height: 100px !important; font-size: 10px !important; }
+            .bg-\[\#0a0a10\].border { height: 130px !important; }
+            .flex.items-center.gap-2.mb-2 { flex-wrap: wrap; gap: 6px !important; }
+            @media (max-width: 380px) {
+                .dock-btn { width: 34px; height: 34px; }
+            }
+        }
     </style>
 </head>
-<body class="h-screen w-screen flex flex-col justify-between overflow-hidden select-none">
+<body class="bg-[#08080c] text-white h-screen w-screen flex flex-col font-sans select-none">
+    <div class="flex-1 flex flex-col items-center p-4 pb-20 overflow-hidden">
+        <div class="w-full max-w-6xl mx-auto flex flex-col gap-3 h-full animate-fade-up">
 
-    <div class="idle-window flex flex-col w-full h-full bg-[#f0f0f0] m-0 border-0">
-        <!-- Title Bar with Editable Filename -->
-        <div class="bg-[#000080] text-white px-3 py-1 flex justify-between items-center text-xs font-bold">
-            <div class="flex items-center gap-1">
-                <span>🐍</span>
-                <input type="text" id="file-name" value="script.py" onblur="loadScript()" class="bg-transparent border-b border-transparent hover:border-white focus:border-white focus:outline-none w-24 text-white">
-                <span>- Python 3.11.0 Editor</span>
-            </div>
-            <a href="index.html" class="px-2 bg-gray-300 text-black hover:bg-gray-400 text-[10px] rounded">✕ Close</a>
-        </div>
-
-        <div class="idle-menu flex px-3 py-1 gap-2 text-xs text-black items-center justify-between">
-            <div class="flex gap-2">
-                <button onclick="runScript()" class="px-3 py-1 rounded bg-green-200 font-bold hover:bg-green-300 border border-green-400">▶ Run Script (F5)</button>
-                <button onclick="downloadFile()" class="px-3 py-1 rounded bg-gray-200 font-bold hover:bg-gray-300 border border-gray-400">💾 Download File</button>
-            </div>
-            <span id="save-indicator" class="text-[10px] text-gray-500 px-2">Saved to Local Storage</span>
-        </div>
-
-        <div class="flex-grow flex flex-col bg-white">
-            <div class="h-3/5 flex border-b border-gray-300 relative overflow-hidden">
-                <div id="line-numbers" class="w-12 bg-gray-100 text-gray-400 text-right pr-3 pt-2 text-xs select-none font-mono leading-[1.5rem]">1</div>
-                <textarea id="code-editor" class="flex-grow p-2 focus:outline-none font-mono text-xs text-black resize-none leading-[1.5rem] overflow-y-auto whitespace-pre" placeholder="# Write your python script here..." oninput="handleEditorInput()" onscroll="syncScroll()"></textarea>
-            </div>
-
-            <div class="h-2/5 bg-gray-900 text-green-400 p-3 font-mono text-xs overflow-y-auto flex flex-col justify-between">
-                <div>
-                    <div class="text-gray-500 border-b border-gray-800 pb-1 mb-2 text-[10px] flex justify-between">
-                        <span>Python Execution Shell</span>
-                        <button onclick="clearOutput()" class="hover:text-white">Clear</button>
+            <!-- Header -->
+            <header class="grad-card rounded-2xl p-3.5 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <a href="index.html" class="bg-white/[0.06] hover:bg-white/10 px-3 py-2 rounded-xl text-xs font-bold transition"><i class="fas fa-arrow-left text-[10px] mr-1"></i> Home</a>
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20"><i class="fab fa-python text-white text-sm"></i></div>
+                    <div>
+                        <h2 class="text-base font-black">Python IDE</h2>
+                        <p class="text-white/30 text-[10px] font-medium">In-browser execution via Pyodide</p>
                     </div>
-                    <pre id="output-console" class="whitespace-pre-wrap">Python 3.11.0 Ready.</pre>
                 </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="file-name" value="script.py" onblur="loadScript()" class="bg-white/5 border border-white/[0.08] px-3 py-1.5 rounded-xl text-xs text-white/70 w-32 focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition font-mono">
+                    <button onclick="downloadFile()" class="bg-white/[0.06] text-white/60 px-3 py-1.5 rounded-xl text-[11px] font-bold hover:bg-white/10 transition flex items-center gap-1.5"><i class="fas fa-download text-[9px]"></i> Save File</button>
+                </div>
+            </header>
+
+            <!-- Editor & Console -->
+            <div class="flex-1 flex flex-col gap-3 min-h-0">
+
+                <!-- Editor -->
+                <div class="flex-1 bg-[#0c0c14] border border-white/[0.06] rounded-2xl overflow-hidden flex min-h-0">
+                    <!-- Line Numbers -->
+                    <div id="line-numbers" class="w-12 bg-white/[0.02] border-r border-white/[0.04] text-white/15 text-right pr-3 pt-3 text-[11px] select-none font-mono overflow-hidden shrink-0">1</div>
+                    <!-- Code Area -->
+                    <textarea id="code-editor" class="flex-1 bg-transparent text-white/80 p-3 focus:outline-none font-mono text-[11px] resize-none overflow-y-auto whitespace-pre" placeholder="# Write your Python script here..." oninput="handleEditorInput()" onscroll="syncScroll()"></textarea>
+                </div>
+
+                <!-- Run Bar + Console -->
+                <div class="shrink-0">
+                    <!-- Run Bar -->
+                    <div class="flex items-center gap-2 mb-2">
+                        <button onclick="runScript()" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-emerald-500 transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/20"><i class="fas fa-play text-[9px]"></i> Run (F5)</button>
+                        <span id="save-indicator" class="text-[10px] text-white/20 font-medium ml-1">Ready</span>
+                        <div class="flex-1"></div>
+                        <span id="pyodide-status" class="text-[10px] text-white/20 font-medium"><i class="fas fa-circle text-[6px] text-amber-400 mr-1"></i>Loading Pyodide...</span>
+                    </div>
+
+                    <!-- Console -->
+                    <div class="bg-[#0a0a10] border border-white/[0.06] rounded-2xl p-3 h-36 overflow-y-auto">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-bold text-white/20 uppercase tracking-wider">Output</span>
+                            <button onclick="clearOutput()" class="text-[10px] text-white/20 hover:text-white/40 font-bold transition"><i class="fas fa-xmark mr-1"></i>Clear</button>
+                        </div>
+                        <pre id="output-console" class="text-emerald-400/80 font-mono text-[11px] whitespace-pre-wrap">Python 3.11 ready.</pre>
+                    </div>
+                </div>
+
             </div>
         </div>
+    </div>
+
+    <!-- Quick Access Dock -->
+    <div id="main-dock" style="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;">
+        <nav class="dock flex items-center gap-1 bg-[#111118]/90 border border-white/[0.06] rounded-full px-2 py-1.5 shadow-2xl shadow-black/50">
+            <a href="index.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-house text-xs"></i></a>
+            <a href="timetable.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-table-cells text-xs"></i></a>
+            <a href="homework.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-book-open text-xs"></i></a>
+            <a href="grades.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-chart-simple text-xs"></i></a>
+            <a href="calendar-school.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calendar-days text-xs"></i></a>
+            <a href="subjects.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-flask text-xs"></i></a>
+            <a href="python.html" class="dock-btn w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/80"><i class="fab fa-python text-xs"></i></a>
+            <a href="calculator.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calculator text-xs"></i></a>
+            <a href="timer.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-stopwatch text-xs"></i></a>
+        </nav>
     </div>
 
     <script>
         let pyodide = null;
         const editor = document.getElementById('code-editor');
         const fileNameInput = document.getElementById('file-name');
-        
+
         async function init() {
-            pyodide = await loadPyodide();
-            await pyodide.runPythonAsync(`import sys, io; sys.stdout = io.StringIO(); sys.stderr = io.StringIO()`);
-            loadScript();
+            try {
+                pyodide = await loadPyodide();
+                await pyodide.runPythonAsync(`import sys, io; sys.stdout = io.StringIO(); sys.stderr = io.StringIO()`);
+                document.getElementById('pyodide-status').innerHTML = '<i class="fas fa-circle text-[6px] text-emerald-400 mr-1"></i>Ready';
+                loadScript();
+            } catch (e) {
+                document.getElementById('pyodide-status').innerHTML = '<i class="fas fa-circle text-[6px] text-red-400 mr-1"></i>Failed to load';
+            }
         }
         init();
 
@@ -68,14 +127,14 @@
 
         function loadScript() {
             const saved = localStorage.getItem(getStorageKey());
-            editor.value = saved || '# New Script\nprint("Hello World")';
+            editor.value = saved || '';
             updateLineNumbers();
         }
 
         function handleEditorInput() {
             updateLineNumbers();
             localStorage.setItem(getStorageKey(), editor.value);
-            document.getElementById('save-indicator').innerText = "Saved";
+            document.getElementById('save-indicator').innerText = 'Saved';
         }
 
         function updateLineNumbers() {
@@ -93,15 +152,43 @@
             a.click();
         }
 
+        function clearOutput() {
+            document.getElementById('output-console').innerText = '';
+        }
+
         async function runScript() {
             const consoleOut = document.getElementById('output-console');
-            consoleOut.innerText = "Running...";
+            consoleOut.innerText = 'Running...';
+            consoleOut.className = 'text-amber-400/80 font-mono text-[11px] whitespace-pre-wrap';
             try {
                 pyodide.runPython(`sys.stdout.seek(0); sys.stdout.truncate(0); sys.stderr.seek(0); sys.stderr.truncate(0)`);
                 await pyodide.runPythonAsync(editor.value);
-                consoleOut.innerText = pyodide.runPython("sys.stdout.getvalue()") || "Finished (no output).";
-            } catch (err) { consoleOut.innerText = "Error: " + err; }
+                const out = pyodide.runPython("sys.stdout.getvalue()");
+                const err = pyodide.runPython("sys.stderr.getvalue()");
+                if (err) {
+                    consoleOut.innerText = err;
+                    consoleOut.className = 'text-red-400/80 font-mono text-[11px] whitespace-pre-wrap';
+                } else {
+                    consoleOut.innerText = out || 'Finished (no output).';
+                    consoleOut.className = 'text-emerald-400/80 font-mono text-[11px] whitespace-pre-wrap';
+                }
+            } catch (err) {
+                consoleOut.innerText = 'Error: ' + err;
+                consoleOut.className = 'text-red-400/80 font-mono text-[11px] whitespace-pre-wrap';
+            }
         }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'F5') { e.preventDefault(); runScript(); }
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = editor.selectionStart;
+                const end = editor.selectionEnd;
+                editor.value = editor.value.substring(0, start) + '    ' + editor.value.substring(end);
+                editor.selectionStart = editor.selectionEnd = start + 4;
+                handleEditorInput();
+            }
+        });
     </script>
 </body>
 </html>

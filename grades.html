@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grades - Study Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { animation: { 'fade-up':'fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards' }, keyframes: { fadeUp:{ '0%':{opacity:'0',transform:'translateY(16px)'},'100%':{opacity:'1',transform:'translateY(0)'} } } } } }
+    </script>
+    <style>
+        * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        body { background: #08080c; overflow-x: hidden; }
+        .grad-card { background: linear-gradient(135deg, #111118 0%, #16162a 100%); border: 1px solid rgba(255,255,255,0.05); }
+        .dock { backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); }
+        .dock-btn { transition: all 0.2s ease; }
+        .dock-btn:hover { transform: translateY(-2px); }
+        .dock-btn:active { transform: scale(0.92); }
+        .grade-bar { transition: width 0.6s cubic-bezier(0.16,1,0.3,1); }
+        .subject-card { transition: all 0.2s ease; }
+        .subject-card:hover { transform: translateY(-2px); }
+        .grade-btn { transition: all 0.15s ease; }
+        .grade-btn:active { transform: scale(0.9); }
+        .type-btn { transition: all 0.2s ease; }
+
+        @media (max-width: 640px) {
+            header { flex-direction: column !important; gap: 8px !important; }
+            .grad-card { padding: 10px !important; }
+            #avg-wag, #avg-pred, #avg-want { font-size: 18px !important; }
+            .grade-btn { width: 32px !important; height: 32px !important; font-size: 11px !important; }
+            .grade-btn.px-2 { padding-left: 6px !important; padding-right: 6px !important; height: 28px !important; font-size: 9px !important; }
+            .subject-card p { font-size: 12px !important; }
+            .subject-card .text-2xl { font-size: 18px !important; }
+            #grade-chart span { width: 60px !important; font-size: 9px !important; }
+            #modal > div { width: calc(100vw - 32px) !important; max-width: 420px; }
+            .type-btn { padding: 8px !important; font-size: 12px !important; }
+        }
+        @media (max-width: 380px) {
+            .dock-btn { width: 34px; height: 34px; }
+        }
+    </style>
+</head>
+<body class="bg-[#08080c] text-white min-h-screen font-sans select-none">
+
+    <div class="max-w-6xl mx-auto p-4 pb-24 flex flex-col gap-3">
+
+        <!-- Header -->
+        <header class="grad-card rounded-2xl p-3.5 flex justify-between items-center animate-fade-up">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="bg-white/[0.06] hover:bg-white/10 px-3 py-2 rounded-xl text-xs font-bold transition"><i class="fas fa-arrow-left text-[10px] mr-1"></i> Home</a>
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-lg shadow-green-500/20">
+                    <i class="fas fa-chart-simple text-white text-sm"></i>
+                </div>
+                <div>
+                    <h2 class="text-base font-black">Grades</h2>
+                    <p class="text-white/30 text-[10px] font-medium">Working at, predicted & wanted grades</p>
+                </div>
+            </div>
+            <button onclick="openAddModal()" class="bg-green-600 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold hover:bg-green-500 transition flex items-center gap-1.5 shadow-lg shadow-green-600/20">
+                <i class="fas fa-plus text-[9px]"></i> Add Subject
+            </button>
+        </header>
+
+        <!-- Stats Row -->
+        <div class="grid grid-cols-3 gap-3 animate-fade-up" style="animation-delay:0.05s">
+            <div class="grad-card rounded-2xl p-3.5 text-center">
+                <p class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-1">Avg WAG</p>
+                <p id="avg-wag" class="text-2xl font-black text-green-400">-</p>
+            </div>
+            <div class="grad-card rounded-2xl p-3.5 text-center">
+                <p class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-1">Avg Predicted</p>
+                <p id="avg-pred" class="text-2xl font-black text-amber-400">-</p>
+            </div>
+            <div class="grad-card rounded-2xl p-3.5 text-center">
+                <p class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-1">Avg Wanted</p>
+                <p id="avg-want" class="text-2xl font-black text-sky-400">-</p>
+            </div>
+        </div>
+
+        <!-- Grade Bar Chart -->
+        <div class="grad-card rounded-2xl p-4 animate-fade-up" style="animation-delay:0.08s">
+            <div class="flex items-center gap-2 mb-3">
+                <div class="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center">
+                    <i class="fas fa-chart-bar text-white/40 text-[10px]"></i>
+                </div>
+                <span class="text-xs font-bold text-white/50 uppercase tracking-wider">Overview</span>
+            </div>
+            <div id="grade-chart" class="flex flex-col gap-2"></div>
+        </div>
+
+        <!-- Subjects List -->
+        <div class="flex flex-col gap-2" id="subjects-list"></div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="grad-card rounded-2xl p-8 flex flex-col items-center justify-center hidden">
+            <i class="fas fa-chart-simple text-3xl text-white/10 mb-3"></i>
+            <p class="text-white/30 text-sm font-bold">No subjects yet</p>
+            <p class="text-white/15 text-[11px] mt-1">Add your first subject to start tracking grades</p>
+        </div>
+    </div>
+
+    <!-- Quick Access Dock -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
+        <nav class="dock flex items-center gap-1 bg-[#111118]/90 border border-white/[0.06] rounded-full px-2 py-1.5 shadow-2xl shadow-black/50">
+            <a href="index.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-house text-xs"></i></a>
+            <a href="timetable.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-table-cells text-xs"></i></a>
+            <a href="homework.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-book-open text-xs"></i></a>
+            <a href="grades.html" class="dock-btn w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/80"><i class="fas fa-chart-simple text-xs"></i></a>
+            <a href="calendar-school.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calendar-days text-xs"></i></a>
+            <a href="subjects.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-flask text-xs"></i></a>
+            <a href="python.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-code text-xs"></i></a>
+            <a href="calculator.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calculator text-xs"></i></a>
+            <a href="timer.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-stopwatch text-xs"></i></a>
+        </nav>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div id="modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center hidden z-50">
+        <div class="bg-[#111118] border border-white/[0.06] text-white p-6 rounded-2xl w-[420px] max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col gap-4">
+            <h3 id="modal-title" class="font-black text-base">Add Subject</h3>
+
+            <!-- Subject Name -->
+            <div>
+                <label class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-1 block">Subject</label>
+                <input type="text" id="subject-name" placeholder="e.g. Mathematics" list="subject-suggestions"
+                    class="bg-white/5 border border-white/[0.08] p-2.5 rounded-xl text-sm w-full focus:outline-none focus:ring-2 focus:ring-green-500/30 transition text-white placeholder-white/20">
+                <datalist id="subject-suggestions">
+                    <option value="Mathematics"><option value="English"><option value="English Literature"><option value="Geography"><option value="Business Studies"><option value="Music"><option value="Computer Science"><option value="Combined Science"><option value="History"><option value="Art"><option value="PE"><option value="Food Tech"><option value="RE"><option value="French"><option value="Drama"><option value="Media Studies"><option value="Sociology"><option value="Psychology"><option value="Design & Technology"><option value="Economics">
+                </datalist>
+            </div>
+
+            <!-- Grade Type -->
+            <div>
+                <label class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-2 block">Grade Type</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="setGradeType('single')" id="type-single" class="type-btn py-3 rounded-xl text-sm font-bold border-2 border-green-500 bg-green-500/10 text-green-400">
+                        <i class="fas fa-hashtag text-xs mr-1"></i> Single Grade
+                        <span class="block text-[9px] font-medium text-white/20 mt-0.5">e.g. 7</span>
+                    </button>
+                    <button onclick="setGradeType('double')" id="type-double" class="type-btn py-3 rounded-xl text-sm font-bold border-2 border-white/[0.06] bg-white/[0.02] text-white/30">
+                        <i class="fas fa-arrows-left-right text-xs mr-1"></i> Double Grade
+                        <span class="block text-[9px] font-medium text-white/20 mt-0.5">e.g. 7-6</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Working at Grade -->
+            <div>
+                <label class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-2 block">Working at Grade</label>
+                <div id="wag-grades" class="flex gap-1.5 flex-wrap justify-center"></div>
+            </div>
+
+            <!-- Predicted Grade -->
+            <div>
+                <label class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-2 block">Predicted Grade</label>
+                <div id="pred-grades" class="flex gap-1.5 flex-wrap justify-center"></div>
+            </div>
+
+            <!-- Wanted Grade -->
+            <div>
+                <label class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-2 block">Wanted Grade</label>
+                <div id="want-grades" class="flex gap-1.5 flex-wrap justify-center"></div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex justify-between items-center mt-1">
+                <button id="delete-btn" onclick="deleteSubject()" class="px-3 py-2 bg-red-500/10 text-red-400 rounded-xl text-xs font-bold hover:bg-red-500/20 transition hidden"><i class="fas fa-trash text-[9px] mr-1"></i>Delete</button>
+                <div class="flex gap-2 ml-auto">
+                    <button onclick="closeModal()" class="px-4 py-2 bg-white/5 text-white/50 rounded-xl text-xs font-bold hover:bg-white/10 transition">Cancel</button>
+                    <button onclick="saveSubject()" class="px-4 py-2 bg-green-600 text-white rounded-xl text-xs font-bold hover:bg-green-500 transition shadow-lg shadow-green-600/20">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const GRADES = [9,8,7,6,5,4,3,2,1];
+        const DOUBLE_GRADES = ['9-9','9-8','8-8','8-7','7-7','7-6','6-6','6-5','5-5','5-4','4-4','4-3','3-3','3-2','2-2','2-1','1-1'];
+        const GRADE_COLOURS = {1:'#ef4444',2:'#ef4444',3:'#f97316',4:'#f59e0b',5:'#eab308',6:'#84cc16',7:'#22c55e',8:'#14b8a6',9:'#06b6d4'};
+        const SUBJECT_COLOURS = {
+            'Mathematics':'#3b82f6','English':'#a855f7','English Literature':'#a855f7','Geography':'#22c55e','Business Studies':'#f59e0b',
+            'Music':'#ec4899','Computer Science':'#06b6d4','Combined Science':'#14b8a6','History':'#f97316',
+            'Art':'#f43f5e','PE':'#84cc16','Food Tech':'#ef4444','RE':'#6366f1','French':'#8b5cf6','Drama':'#d946ef',
+        };
+
+        let subjects = JSON.parse(localStorage.getItem('study_hub_grades')) || [];
+        let editingIndex = null;
+        let gradeType = 'single';
+        let selectedWAG = null;
+        let selectedPred = null;
+        let selectedWant = null;
+
+        function save() { localStorage.setItem('study_hub_grades', JSON.stringify(subjects)); }
+
+        function parseGrade(grade) {
+            if (typeof grade === 'number') return grade;
+            if (typeof grade === 'string' && grade.includes('-')) {
+                const p = grade.split('-').map(Number);
+                return (p[0] + p[1]) / 2;
+            }
+            return Number(grade);
+        }
+
+        function getPrimaryNum(g) {
+            if (typeof g === 'number') return g;
+            return parseInt(String(g).split('-')[0]);
+        }
+
+        function getGradeWidth(grade) {
+            const val = parseGrade(grade);
+            return Math.max(0, Math.min(100, ((val - 1) / 8) * 100));
+        }
+
+        function setGradeType(type) {
+            gradeType = type;
+            selectedWAG = null;
+            selectedPred = null;
+            selectedWant = null;
+            document.getElementById('type-single').className = type === 'single'
+                ? 'type-btn py-3 rounded-xl text-sm font-bold border-2 border-green-500 bg-green-500/10 text-green-400'
+                : 'type-btn py-3 rounded-xl text-sm font-bold border-2 border-white/[0.06] bg-white/[0.02] text-white/30';
+            document.getElementById('type-double').className = type === 'double'
+                ? 'type-btn py-3 rounded-xl text-sm font-bold border-2 border-green-500 bg-green-500/10 text-green-400'
+                : 'type-btn py-3 rounded-xl text-sm font-bold border-2 border-white/[0.06] bg-white/[0.02] text-white/30';
+            renderGradeButtons();
+        }
+
+        function renderGradeButtons() {
+            const grades = gradeType === 'double' ? DOUBLE_GRADES : GRADES;
+            ['wag','pred','want'].forEach(type => {
+                const sel = type === 'wag' ? selectedWAG : type === 'pred' ? selectedPred : selectedWant;
+                const container = document.getElementById(`${type}-grades`);
+                container.innerHTML = grades.map(g => {
+                    const active = sel === g;
+                    const base = getPrimaryNum(g);
+                    const colour = GRADE_COLOURS[base] || '#6b7280';
+                    const label = gradeType === 'double' ? String(g) : String(g);
+                    const sizeClass = gradeType === 'double' ? 'px-2 h-8 text-[10px]' : 'w-9 h-9 text-sm';
+                    return `<button type="button" onclick="selectGrade('${type}','${g}')"
+                        class="grade-btn ${sizeClass} rounded-xl font-black flex items-center justify-center border-2 ${active ? 'border-white scale-110 shadow-lg' : 'border-white/10 hover:border-white/30'}"
+                        style="background:${active ? colour : colour+'20'}; color:${active ? '#fff' : colour}">${label}</button>`;
+                }).join('');
+            });
+        }
+
+        function selectGrade(type, grade) {
+            if (type === 'wag') selectedWAG = grade;
+            else if (type === 'pred') selectedPred = grade;
+            else selectedWant = grade;
+            renderGradeButtons();
+        }
+
+        function openAddModal() {
+            editingIndex = null;
+            gradeType = 'single';
+            selectedWAG = null;
+            selectedPred = null;
+            selectedWant = null;
+            document.getElementById('modal-title').textContent = 'Add Subject';
+            document.getElementById('subject-name').value = '';
+            document.getElementById('delete-btn').classList.add('hidden');
+            setGradeType('single');
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('subject-name').focus();
+        }
+
+        function openEditModal(index) {
+            editingIndex = index;
+            const s = subjects[index];
+            gradeType = s.type || 'single';
+            selectedWAG = s.wag;
+            selectedPred = s.predicted;
+            selectedWant = s.wanted || null;
+            document.getElementById('modal-title').textContent = 'Edit Subject';
+            document.getElementById('subject-name').value = s.name;
+            document.getElementById('delete-btn').classList.remove('hidden');
+            setGradeType(gradeType);
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+        function saveSubject() {
+            const name = document.getElementById('subject-name').value.trim();
+            if (!name || selectedWAG === null || selectedPred === null) return;
+            const colour = SUBJECT_COLOURS[name] || '#6b7280';
+            const data = { name, type: gradeType, wag: selectedWAG, predicted: selectedPred, wanted: selectedWant, colour };
+            if (editingIndex !== null) subjects[editingIndex] = data;
+            else subjects.push(data);
+            save();
+            closeModal();
+            render();
+        }
+
+        function deleteSubject() {
+            if (editingIndex === null) return;
+            subjects.splice(editingIndex, 1);
+            save();
+            closeModal();
+            render();
+        }
+
+        function formatGrade(g) {
+            if (g === null || g === undefined) return '-';
+            return String(g);
+        }
+
+        function render() {
+            const list = document.getElementById('subjects-list');
+            const chart = document.getElementById('grade-chart');
+            const empty = document.getElementById('empty-state');
+
+            if (subjects.length === 0) {
+                list.innerHTML = '';
+                chart.innerHTML = '<p class="text-white/15 text-xs text-center py-2">No data yet</p>';
+                empty.classList.remove('hidden');
+                document.getElementById('avg-wag').textContent = '-';
+                document.getElementById('avg-pred').textContent = '-';
+                document.getElementById('avg-want').textContent = '-';
+                return;
+            }
+
+            empty.classList.add('hidden');
+
+            const avgWag = (subjects.reduce((a, s) => a + parseGrade(s.wag), 0) / subjects.length).toFixed(1);
+            const avgPred = (subjects.reduce((a, s) => a + parseGrade(s.predicted), 0) / subjects.length).toFixed(1);
+            const withWant = subjects.filter(s => s.wanted != null);
+            const avgWant = withWant.length > 0
+                ? (withWant.reduce((a, s) => a + parseGrade(s.wanted), 0) / withWant.length).toFixed(1)
+                : '-';
+
+            document.getElementById('avg-wag').textContent = avgWag;
+            document.getElementById('avg-pred').textContent = avgPred;
+            document.getElementById('avg-want').textContent = avgWant;
+
+            chart.innerHTML = subjects.map(s => {
+                const wagWidth = getGradeWidth(s.wag);
+                const predWidth = getGradeWidth(s.predicted);
+                const wantWidth = s.wanted != null ? getGradeWidth(s.wanted) : 0;
+                const bars = `
+                    <div class="flex items-center gap-2">
+                        <div class="flex-1 h-2.5 bg-white/5 rounded-full overflow-hidden">
+                            <div class="grade-bar h-full rounded-full" style="width:${wagWidth}%; background:${s.colour}"></div>
+                        </div>
+                        <span class="text-[10px] font-black w-8 text-right" style="color:${s.colour}">${formatGrade(s.wag)}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex-1 h-2.5 bg-white/5 rounded-full overflow-hidden">
+                            <div class="grade-bar h-full rounded-full opacity-40" style="width:${predWidth}%; background:${s.colour}"></div>
+                        </div>
+                        <span class="text-[10px] font-black w-8 text-right text-white/30">${formatGrade(s.predicted)}</span>
+                    </div>`;
+                const wantBar = s.wanted != null ? `
+                    <div class="flex items-center gap-2">
+                        <div class="flex-1 h-2.5 bg-white/5 rounded-full overflow-hidden">
+                            <div class="grade-bar h-full rounded-full opacity-25" style="width:${wantWidth}%; background:#38bdf8"></div>
+                        </div>
+                        <span class="text-[10px] font-black w-8 text-right text-sky-400/50">${formatGrade(s.wanted)}</span>
+                    </div>` : '';
+                return `
+                    <div class="flex items-center gap-3">
+                        <span class="text-[11px] font-bold text-white/50 w-28 truncate text-right">${s.name}</span>
+                        <div class="flex-1 flex flex-col gap-1">${bars}${wantBar}</div>
+                    </div>`;
+            }).join('');
+
+            list.innerHTML = subjects.map((s, i) => {
+                const wagNum = getPrimaryNum(s.wag);
+                const isDouble = s.type === 'double';
+                return `
+                <div class="subject-card grad-card rounded-2xl p-4 cursor-pointer" onclick="openEditModal(${i})">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:${s.colour}20">
+                                <i class="fas fa-book text-sm" style="color:${s.colour}"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold">${s.name}</p>
+                                <div class="flex items-center gap-3 mt-0.5">
+                                    <span class="text-[10px] text-white/30">WAG <span class="font-black text-white/70">${formatGrade(s.wag)}</span></span>
+                                    <span class="text-[10px] text-white/30">Pred <span class="font-black text-white/50">${formatGrade(s.predicted)}</span></span>
+                                    ${s.wanted ? `<span class="text-[10px] text-white/30">Want <span class="font-black text-sky-400/70">${formatGrade(s.wanted)}</span></span>` : ''}
+                                    ${isDouble ? '<span class="text-[8px] text-white/15 ml-1"><i class="fas fa-arrows-left-right"></i></span>' : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-2xl font-black" style="color:${GRADE_COLOURS[wagNum]}">${formatGrade(s.wag)}</span>
+                            <i class="fas fa-chevron-right text-[10px] text-white/15"></i>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        render();
+    </script>
+</body>
+</html>

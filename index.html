@@ -3,115 +3,329 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Study Hub - Home</title>
-    <!-- Tailwind CSS CDN -->
+    <title>Study Hub</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'fade-up': 'fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards',
+                        'fade-in': 'fadeIn 0.4s ease forwards',
+                        'slide-up': 'slideUp 0.6s cubic-bezier(0.16,1,0.3,1) forwards',
+                        'glow-pulse': 'glowPulse 2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        fadeUp: { '0%': { opacity:'0', transform:'translateY(16px)' }, '100%': { opacity:'1', transform:'translateY(0)' } },
+                        fadeIn: { '0%': { opacity:'0' }, '100%': { opacity:'1' } },
+                        slideUp: { '0%': { opacity:'0', transform:'translateY(24px) scale(0.98)' }, '100%': { opacity:'1', transform:'translateY(0) scale(1)' } },
+                        glowPulse: { '0%,100%': { boxShadow:'0 0 0 0 rgba(99,102,241,0)' }, '50%': { boxShadow:'0 0 20px 4px rgba(99,102,241,0.15)' } },
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        body {
-            background-color: #000000;
-            color: #ffffff;
-            overflow: hidden;
+        * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        body { background: #08080c; overflow: hidden; }
+        .grad-card { background: linear-gradient(135deg, #111118 0%, #16162a 100%); border: 1px solid rgba(255,255,255,0.05); }
+        .nav-card { transition: all 0.3s cubic-bezier(0.16,1,0.3,1); }
+        .nav-card:hover { transform: translateY(-4px) scale(1.01); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+        .nav-card:active { transform: translateY(-1px) scale(0.99); }
+        .dock { backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); }
+        .dock-btn { transition: all 0.2s ease; }
+        .dock-btn:hover { transform: translateY(-2px); }
+        .dock-btn:active { transform: scale(0.92); }
+        .dot-grid { background-image: radial-gradient(rgba(255,255,255,0.02) 1px, transparent 1px); background-size: 24px 24px; }
+        .lesson-pill { animation: pillSlideUp 0.4s cubic-bezier(0.16,1,0.3,1) forwards; opacity: 0; }
+        @keyframes pillSlideUp { 0% { opacity: 0; transform: translateY(12px); } 100% { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 640px) {
+            .max-w-6xl { padding: 8px; gap: 8px; }
+            main { grid-template-columns: repeat(2, 1fr); }
+            .nav-card { height: 100px; padding: 12px; }
+            header { grid-template-columns: 1fr; }
+            .md\:col-span-2 { grid-column: span 1; }
+            #today-lessons { grid-template-columns: repeat(3, 1fr); }
+            .nav-card h2 { font-size: 12px; }
+            .nav-card p { font-size: 9px; }
+            #greeting { font-size: 16px; }
+            #quote-text { white-space: normal; font-size: 10px; }
+            #countdown-timer { font-size: 24px; }
+            @media (max-width: 380px) {
+                .dock-btn { width: 34px; height: 34px; }
+            }
         }
     </style>
 </head>
-<body class="bg-black text-white h-screen w-screen flex flex-col justify-center items-center p-4 font-sans select-none">
+<body class="bg-[#08080c] text-white h-screen w-screen flex flex-col font-sans select-none dot-grid">
 
-    <div class="w-full max-w-6xl mx-auto flex flex-col gap-4">
-        
-        <!-- Top Header & Countdown Grid -->
-        <header class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <!-- Title Card -->
-            <div class="md:col-span-2 bg-white text-black rounded-xl p-4 flex flex-col justify-center shadow-lg">
-                <h1 class="text-xl font-bold tracking-tight">Home</h1>
-                <p class="text-gray-600 text-xs">Welcome back to your central study dashboard</p>
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col items-center justify-center p-4 pb-20 overflow-hidden">
+        <div class="w-full max-w-6xl mx-auto flex flex-col gap-4">
+
+            <!-- Header Row -->
+            <header class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="md:col-span-2 grad-card rounded-2xl p-5 flex items-center justify-between animate-fade-up">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                            <i class="fas fa-graduation-cap text-white text-lg"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-black tracking-tight" id="greeting">Good evening</h1>
+                            <p class="text-white/30 text-xs font-medium mt-0.5" id="date-display"></p>
+                        </div>
+                    </div>
+                    <div class="text-right hidden md:block">
+                        <p class="text-[10px] text-white/20 font-bold uppercase tracking-widest">Study Hub</p>
+                    </div>
+                </div>
+
+                <div class="grad-card rounded-2xl p-4 flex flex-col items-center justify-center animate-fade-up" style="animation-delay:0.05s">
+                    <div class="flex items-center gap-1.5 mb-1">
+                        <i class="fas fa-crosshairs text-[10px] text-indigo-400/60"></i>
+                        <span class="text-[10px] font-bold text-white/30 uppercase tracking-widest">Exams In</span>
+                    </div>
+                    <span id="countdown-timer" class="text-3xl font-black text-white tracking-tight">...</span>
+                    <span class="text-[10px] text-white/20 font-medium">May 10, 2027</span>
+                </div>
+            </header>
+
+            <!-- Quote Banner -->
+            <div class="grad-card rounded-2xl px-5 py-3 flex items-center gap-3 animate-fade-up" style="animation-delay:0.08s">
+                <i class="fas fa-quote-left text-indigo-400/40 text-sm"></i>
+                <p class="text-white/30 text-xs italic flex-1" id="quote-text">Loading quote...</p>
+                <i class="fas fa-quote-right text-indigo-400/40 text-sm"></i>
             </div>
 
-            <!-- Exam Countdown Card -->
-            <div class="bg-white text-black rounded-xl p-4 flex flex-col justify-center items-center shadow-lg">
-                <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Days til 1st exam</span>
-                <span id="countdown-timer" class="text-2xl font-black mt-0.5">...</span>
+            <!-- Today's Schedule Preview -->
+            <div id="today-schedule" class="grad-card rounded-2xl p-4 animate-fade-up hidden" style="animation-delay:0.1s">
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-6 h-6 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                        <i class="fas fa-calendar-day text-emerald-400 text-[10px]"></i>
+                    </div>
+                    <span class="text-xs font-bold text-white/50 uppercase tracking-wider">Today's Lessons</span>
+                    <span id="today-week-badge" class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/5 text-white/30"></span>
+                </div>
+                <div id="today-lessons" class="grid grid-cols-5 gap-2"></div>
             </div>
-        </header>
 
-        <!-- Main Navigation Grid -->
-        <main class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            
-            <!-- Row 1 -->
-            <a href="calendar-school.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Calendar School</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Term dates & exams</p>
-                </div>
-            </a>
+            <!-- Navigation Grid -->
+            <main class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <a href="calendar-school.html" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-28 animate-fade-up opacity-0" style="animation-delay:0.12s">
+                    <div class="flex items-start justify-between">
+                        <div><h2 class="font-bold text-sm text-gray-900">School Calendar</h2><p class="text-gray-400 text-[11px] mt-0.5">Term dates & exams</p></div>
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center shrink-0"><i class="fas fa-calendar-days text-blue-500 text-sm"></i></div>
+                    </div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
 
-            <a href="timetable.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Timetable</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Weekly lesson schedule</p>
-                </div>
-            </a>
+                <a href="timetable.html" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-28 animate-fade-up opacity-0" style="animation-delay:0.15s">
+                    <div class="flex items-start justify-between">
+                        <div><h2 class="font-bold text-sm text-gray-900">Timetable</h2><p class="text-gray-400 text-[11px] mt-0.5">Weekly lesson schedule</p></div>
+                        <div class="w-9 h-9 rounded-xl bg-violet-50 flex items-center justify-center shrink-0"><i class="fas fa-table-cells text-violet-500 text-sm"></i></div>
+                    </div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
 
-            <a href="homework.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Homework</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Assignments</p>
-                </div>
-            </a>
+                <a href="homework.html" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-28 animate-fade-up opacity-0 relative" style="animation-delay:0.18s">
+                    <div class="flex items-start justify-between">
+                        <div><h2 class="font-bold text-sm text-gray-900">Homework</h2><p class="text-gray-400 text-[11px] mt-0.5">Assignments & tasks</p></div>
+                        <div class="relative">
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center shrink-0"><i class="fas fa-book-open text-amber-500 text-sm"></i></div>
+                            <span id="hw-badge" class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center hidden animate-glow-pulse">0</span>
+                        </div>
+                    </div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
 
-            <a href="subjects.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Subjects</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Revision notes & resources</p>
-                </div>
-            </a>
+                <a href="subjects.html" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-28 animate-fade-up opacity-0" style="animation-delay:0.21s">
+                    <div class="flex items-start justify-between">
+                        <div><h2 class="font-bold text-sm text-gray-900">Subjects</h2><p class="text-gray-400 text-[11px] mt-0.5">Revision notes & resources</p></div>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0"><i class="fas fa-flask text-emerald-500 text-sm"></i></div>
+                    </div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
 
-            <!-- Row 2 -->
-            <a href="calendar-personal.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Calendar Personal</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Personal events & plans</p>
-                </div>
-            </a>
+                <a href="grades.html" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-28 animate-fade-up opacity-0" style="animation-delay:0.22s">
+                    <div class="flex items-start justify-between">
+                        <div><h2 class="font-bold text-sm text-gray-900">Grades</h2><p class="text-gray-400 text-[11px] mt-0.5">WAG & predicted grades</p></div>
+                        <div class="w-9 h-9 rounded-xl bg-green-50 flex items-center justify-center shrink-0"><i class="fas fa-chart-simple text-green-500 text-sm"></i></div>
+                    </div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
 
-            <a href="python.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Python</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Programming</p>
-                </div>
-            </a>
+                <a href="calendar-personal.html" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-28 animate-fade-up opacity-0" style="animation-delay:0.24s">
+                    <div class="flex items-start justify-between">
+                        <div><h2 class="font-bold text-sm text-gray-900">Personal Calendar</h2><p class="text-gray-400 text-[11px] mt-0.5">Events & plans</p></div>
+                        <div class="w-9 h-9 rounded-xl bg-pink-50 flex items-center justify-center shrink-0"><i class="fas fa-heart text-pink-500 text-sm"></i></div>
+                    </div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
 
-            <a href="calculator.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Calculator</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Quick calculations</p>
-                </div>
-            </a>
+                <a href="python.html" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-28 animate-fade-up opacity-0" style="animation-delay:0.27s">
+                    <div class="flex items-start justify-between">
+                        <div><h2 class="font-bold text-sm text-gray-900">Python</h2><p class="text-gray-400 text-[11px] mt-0.5">In-browser IDE</p></div>
+                        <div class="w-9 h-9 rounded-xl bg-sky-50 flex items-center justify-center shrink-0"><i class="fas fa-code text-sky-500 text-sm"></i></div>
+                    </div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
 
-            <a href="timer.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Timers</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Timers/Clocks</p>
-                </div>
-            </a>
+                <a href="calculator.html" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-28 animate-fade-up opacity-0" style="animation-delay:0.30s">
+                    <div class="flex items-start justify-between">
+                        <div><h2 class="font-bold text-sm text-gray-900">Calculator</h2><p class="text-gray-400 text-[11px] mt-0.5">Scientific calculator</p></div>
+                        <div class="w-9 h-9 rounded-xl bg-orange-50 flex items-center justify-center shrink-0"><i class="fas fa-calculator text-orange-500 text-sm"></i></div>
+                    </div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
 
-        </main>
+                <a href="timer.html" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-28 animate-fade-up opacity-0" style="animation-delay:0.33s">
+                    <div class="flex items-start justify-between">
+                        <div><h2 class="font-bold text-sm text-gray-900">Timers</h2><p class="text-gray-400 text-[11px] mt-0.5">Timer, stopwatch & alarms</p></div>
+                        <div class="w-9 h-9 rounded-xl bg-cyan-50 flex items-center justify-center shrink-0"><i class="fas fa-stopwatch text-cyan-500 text-sm"></i></div>
+                    </div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
+            </main>
 
+        </div>
     </div>
 
-    <!-- Countdown Script -->
+    <!-- Quick Access Dock -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
+        <nav class="dock flex items-center gap-1 bg-[#111118]/90 border border-white/[0.06] rounded-full px-2 py-1.5 shadow-2xl shadow-black/50">
+            <a href="index.html" class="dock-btn w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-white/15" title="Home"><i class="fas fa-house text-xs"></i></a>
+            <a href="timetable.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70" title="Timetable"><i class="fas fa-table-cells text-xs"></i></a>
+            <a href="homework.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70" title="Homework"><i class="fas fa-book-open text-xs"></i></a>
+            <a href="grades.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-chart-simple text-xs"></i></a>
+            <a href="calendar-school.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70" title="Calendar"><i class="fas fa-calendar-days text-xs"></i></a>
+            <a href="subjects.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70" title="Subjects"><i class="fas fa-flask text-xs"></i></a>
+            <a href="python.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70" title="Python"><i class="fas fa-code text-xs"></i></a>
+            <a href="calculator.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70" title="Calculator"><i class="fas fa-calculator text-xs"></i></a>
+            <a href="timer.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70" title="Timers"><i class="fas fa-stopwatch text-xs"></i></a>
+        </nav>
+    </div>
+
     <script>
+        const QUOTES = [
+            "The secret of getting ahead is getting started. - Mark Twain",
+            "It always seems impossible until it's done. - Nelson Mandela",
+            "Education is the most powerful weapon you can use to change the world. - Nelson Mandela",
+            "The beautiful thing about learning is nobody can take it from you. - B.B. King",
+            "Success is not final, failure is not fatal: it is the courage to continue that counts. - Winston Churchill",
+            "The only way to do great work is to love what you do. - Steve Jobs",
+            "In the middle of difficulty lies opportunity. - Albert Einstein",
+            "Don't let yesterday take up too much of today. - Will Rogers",
+            "You don't have to be great to start, but you have to start to be great. - Zig Ziglar",
+            "The expert in anything was once a beginner. - Helen Hayes",
+            "Study hard what interests you the most in the most undisciplined, irreverent and original manner possible. - Richard Feynman",
+            "The capacity to learn is a gift; the ability to learn is a skill; the willingness to learn is a choice. - Brian Herbert",
+        ];
+
+        function getGreeting() {
+            const h = new Date().getHours();
+            if (h < 12) return 'Good morning';
+            if (h < 17) return 'Good afternoon';
+            return 'Good evening';
+        }
+
         function updateCountdown() {
-            // Target date: May 10, 2027
             const examDate = new Date('2027-05-10T00:00:00');
-            const now = new Date();
-            const diff = examDate - now;
-
-            const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
-
+            const days = Math.ceil((examDate - new Date()) / (1000 * 60 * 60 * 24));
             document.getElementById('countdown-timer').innerText = days >= 0 ? days : 0;
         }
 
+        function updateDateDisplay() {
+            const now = new Date();
+            document.getElementById('date-display').innerText = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        }
+
+        function showQuote() {
+            document.getElementById('quote-text').innerText = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+        }
+
+        function showHomeworkBadge() {
+            const tasks = JSON.parse(localStorage.getItem('study_hub_homework')) || [];
+            const now = new Date();
+            now.setHours(0,0,0,0);
+            const weekEnd = new Date(now);
+            weekEnd.setDate(weekEnd.getDate() + 7);
+            const urgent = tasks.filter(t => {
+                if (t.done) return false;
+                if (!t.date) return false;
+                const d = new Date(t.date + 'T00:00:00');
+                return d <= weekEnd;
+            });
+            const badge = document.getElementById('hw-badge');
+            if (urgent.length > 0) {
+                badge.textContent = urgent.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function showTodaySchedule() {
+            const timetable = JSON.parse(localStorage.getItem('study_hub_timetable')) || { A: {}, B: {} };
+            const DAYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+            const DAY_LABELS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+            const now = new Date();
+            const dayName = DAYS[now.getDay()];
+            const dayIndex = now.getDay();
+
+            if (dayIndex === 0 || dayIndex === 6) {
+                document.getElementById('today-schedule').classList.add('hidden');
+                return;
+            }
+
+            const startOfYear = new Date(now.getFullYear(), 0, 1);
+            const weekNum = Math.floor((now - startOfYear) / (7 * 24 * 60 * 60 * 1000));
+            const autoWeek = weekNum % 2 === 0 ? 'A' : 'B';
+            const override = localStorage.getItem('study_hub_timetable_override');
+            const currentWeek = override || autoWeek;
+            const lessons = timetable[currentWeek][dayName] || [];
+            const hasLessons = lessons.some(l => l && l.subject);
+
+            if (!hasLessons) {
+                document.getElementById('today-schedule').classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('today-schedule').classList.remove('hidden');
+            document.getElementById('today-week-badge').textContent = `Week ${currentWeek}`;
+
+            const SUBJECT_COLOURS = {
+                'Mathematics':'#3b82f6','English':'#a855f7','Geography':'#22c55e','Business Studies':'#f59e0b',
+                'Music':'#ec4899','Computer Science':'#06b6d4','Combined Science':'#14b8a6','History':'#f97316',
+                'Art':'#f43f5e','PE':'#84cc16','Food Tech':'#ef4444','RE':'#6366f1','French':'#8b5cf6','Drama':'#d946ef',
+            };
+
+            const container = document.getElementById('today-lessons');
+            container.innerHTML = '';
+            lessons.forEach((lesson, i) => {
+                if (!lesson || !lesson.subject) return;
+                const colour = lesson.colour || SUBJECT_COLOURS[lesson.subject] || '#6b7280';
+                const pill = document.createElement('div');
+                pill.className = 'lesson-pill rounded-xl px-3 py-3 flex flex-col justify-between';
+                pill.style.animationDelay = `${0.15 + i * 0.05}s`;
+                pill.style.background = colour + '15';
+                pill.style.border = `1px solid ${colour}30`;
+                pill.innerHTML = `
+                    <span class="text-[10px] font-bold text-white/30 uppercase tracking-wider">P${i + 1}</span>
+                    <span class="text-sm font-bold mt-0.5" style="color:${colour}">${lesson.subject}</span>
+                    ${lesson.room ? `<span class="text-[10px] text-white/25 mt-0.5">${lesson.room}</span>` : ''}
+                `;
+                container.appendChild(pill);
+            });
+        }
+
+        document.getElementById('greeting').innerText = getGreeting();
         updateCountdown();
+        updateDateDisplay();
+        showQuote();
+        showHomeworkBadge();
+        showTodaySchedule();
         setInterval(updateCountdown, 60000);
     </script>
 </body>

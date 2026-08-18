@@ -4,98 +4,98 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Subjects - Study Hub</title>
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { animation: { 'fade-up':'fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards' }, keyframes: { fadeUp:{ '0%':{opacity:'0',transform:'translateY(16px)'},'100%':{opacity:'1',transform:'translateY(0)'} } } } } }
+    </script>
     <style>
-        body {
-            background-color: #000000;
-            color: #ffffff;
-            overflow: hidden;
+        * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        body { background: #08080c; overflow: hidden; }
+        .grad-card { background: linear-gradient(135deg, #111118 0%, #16162a 100%); border: 1px solid rgba(255,255,255,0.05); }
+        .nav-card { transition: all 0.3s cubic-bezier(0.16,1,0.3,1); }
+        .nav-card:hover { transform: translateY(-4px) scale(1.01); box-shadow: 0 12px 40px rgba(0,0,0,0.4); }
+        .dock { backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); }
+        .dock-btn { transition: all 0.2s ease; }
+        .dock-btn:hover { transform: translateY(-2px); }
+        .dock-btn:active { transform: scale(0.92); }
+
+        @media (max-width: 640px) {
+            header { grid-template-columns: 1fr !important; }
+            header .md\\:col-span-2 { grid-column: span 1 !important; }
+            main { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+            .nav-card { height: 120px !important; padding: 12px !important; }
+            .nav-card h2 { font-size: 12px !important; }
+            .nav-card p { font-size: 10px !important; }
+            body { overflow: auto !important; }
+        }
+        @media (max-width: 380px) {
+            main { grid-template-columns: 1fr !important; }
+            .dock-btn { width: 34px; height: 34px; }
         }
     </style>
 </head>
-<body class="bg-black text-white h-screen w-screen flex flex-col justify-center items-center p-4 font-sans select-none">
-
-    <div class="w-full max-w-6xl mx-auto flex flex-col gap-4">
-        
-        <!-- Top Navigation / Header -->
-        <header class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-            <!-- Back to Home Button -->
-            <a href="index.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-center items-center shadow-lg hover:bg-gray-100 transition transform hover:scale-[1.02]">
-                <h1 class="text-lg font-bold tracking-wide">← Home</h1>
-                <p class="text-gray-600 text-[10px]">Return to dashboard</p>
-            </a>
-
-            <!-- Title & Summary -->
-            <div class="md:col-span-2 bg-white text-black rounded-xl p-4 flex justify-between items-center shadow-lg">
-                <div>
-                    <h2 class="text-xl font-bold">GCSE Subjects & Workspaces</h2>
-                    <p class="text-gray-600 text-xs">Select a subject to open your corkboard, mind maps, and flashcards</p>
+<body class="bg-[#08080c] text-white h-screen w-screen flex flex-col font-sans select-none">
+    <div class="flex-1 flex flex-col items-center justify-center p-4 pb-20 overflow-hidden">
+        <div class="w-full max-w-6xl mx-auto flex flex-col gap-3">
+            <header class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center animate-fade-up">
+                <a href="index.html" class="grad-card text-white rounded-2xl p-3.5 flex items-center justify-center gap-2 hover:bg-white/[0.03] transition">
+                    <i class="fas fa-arrow-left text-[10px] text-white/30"></i><span class="text-sm font-bold">Home</span>
+                </a>
+                <div class="md:col-span-2 grad-card rounded-2xl p-3.5 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20"><i class="fas fa-flask text-white text-sm"></i></div>
+                        <div><h2 class="text-base font-black">GCSE Subjects</h2><p class="text-white/30 text-[10px] font-medium">Select a subject to open your workspace</p></div>
+                    </div>
                 </div>
-            </div>
-        </header>
+            </header>
 
-        <!-- Main Subjects Grid Area -->
-        <main class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            
-            <a href="subject-view.html?subject=Geography" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Geography</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
-                </div>
-                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
-            </a>
+            <main class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <a href="subject-view.html?subject=Geography" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-32 animate-fade-up opacity-0" style="animation-delay:0.05s">
+                    <div class="flex items-start justify-between"><div><h2 class="font-bold text-sm text-gray-900">Geography</h2><p class="text-gray-400 text-[11px] mt-0.5">Corkboard & Revision</p></div><div class="w-9 h-9 rounded-xl bg-green-50 flex items-center justify-center"><i class="fas fa-earth-americas text-green-500 text-sm"></i></div></div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
+                <a href="subject-view.html?subject=Business+Studies" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-32 animate-fade-up opacity-0" style="animation-delay:0.08s">
+                    <div class="flex items-start justify-between"><div><h2 class="font-bold text-sm text-gray-900">Business Studies</h2><p class="text-gray-400 text-[11px] mt-0.5">Corkboard & Revision</p></div><div class="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center"><i class="fas fa-briefcase text-amber-500 text-sm"></i></div></div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
+                <a href="subject-view.html?subject=Music" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-32 animate-fade-up opacity-0" style="animation-delay:0.11s">
+                    <div class="flex items-start justify-between"><div><h2 class="font-bold text-sm text-gray-900">Music</h2><p class="text-gray-400 text-[11px] mt-0.5">Corkboard & Revision</p></div><div class="w-9 h-9 rounded-xl bg-pink-50 flex items-center justify-center"><i class="fas fa-music text-pink-500 text-sm"></i></div></div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
+                <a href="subject-view.html?subject=Computer+Science" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-32 animate-fade-up opacity-0" style="animation-delay:0.14s">
+                    <div class="flex items-start justify-between"><div><h2 class="font-bold text-sm text-gray-900">Computer Science</h2><p class="text-gray-400 text-[11px] mt-0.5">Corkboard & Revision</p></div><div class="w-9 h-9 rounded-xl bg-cyan-50 flex items-center justify-center"><i class="fas fa-laptop-code text-cyan-500 text-sm"></i></div></div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
+                <a href="subject-view.html?subject=English" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-32 animate-fade-up opacity-0" style="animation-delay:0.17s">
+                    <div class="flex items-start justify-between"><div><h2 class="font-bold text-sm text-gray-900">English</h2><p class="text-gray-400 text-[11px] mt-0.5">Corkboard & Revision</p></div><div class="w-9 h-9 rounded-xl bg-purple-50 flex items-center justify-center"><i class="fas fa-pen-fancy text-purple-500 text-sm"></i></div></div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
+                <a href="subject-view.html?subject=Mathematics" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-32 animate-fade-up opacity-0" style="animation-delay:0.20s">
+                    <div class="flex items-start justify-between"><div><h2 class="font-bold text-sm text-gray-900">Mathematics</h2><p class="text-gray-400 text-[11px] mt-0.5">Corkboard & Revision</p></div><div class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center"><i class="fas fa-square-root-variable text-blue-500 text-sm"></i></div></div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
+                <a href="subject-view.html?subject=Combined+Science" class="nav-card bg-white rounded-2xl p-4 flex flex-col justify-between h-32 animate-fade-up opacity-0" style="animation-delay:0.23s">
+                    <div class="flex items-start justify-between"><div><h2 class="font-bold text-sm text-gray-900">Combined Science</h2><p class="text-gray-400 text-[11px] mt-0.5">Corkboard & Revision</p></div><div class="w-9 h-9 rounded-xl bg-teal-50 flex items-center justify-center"><i class="fas fa-atom text-teal-500 text-sm"></i></div></div>
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-widest">Open <i class="fas fa-arrow-right text-[7px] ml-0.5"></i></div>
+                </a>
+            </main>
+        </div>
+    </div>
 
-            <a href="subject-view.html?subject=Business+Studies" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Business Studies</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
-                </div>
-                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
-            </a>
-
-            <a href="subject-view.html?subject=Music" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Music</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
-                </div>
-                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
-            </a>
-
-            <a href="subject-view.html?subject=Computer+Science" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Computer Science</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
-                </div>
-                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
-            </a>
-
-            <a href="subject-view.html?subject=English" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">English</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
-                </div>
-                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
-            </a>
-
-            <a href="subject-view.html?subject=Mathematics" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Mathematics</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
-                </div>
-                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
-            </a>
-
-            <a href="subject-view.html?subject=Combined+Science" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
-                <div>
-                    <h2 class="font-bold text-base">Combined Science</h2>
-                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
-                </div>
-                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
-            </a>
-
-        </main>
-
+    <!-- Quick Access Dock -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
+        <nav class="dock flex items-center gap-1 bg-[#111118]/90 border border-white/[0.06] rounded-full px-2 py-1.5 shadow-2xl shadow-black/50">
+            <a href="index.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-house text-xs"></i></a>
+            <a href="timetable.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-table-cells text-xs"></i></a>
+            <a href="homework.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-book-open text-xs"></i></a>
+            <a href="grades.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-chart-simple text-xs"></i></a>
+            <a href="calendar-school.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calendar-days text-xs"></i></a>
+            <a href="subjects.html" class="dock-btn w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/80"><i class="fas fa-flask text-xs"></i></a>
+            <a href="python.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-code text-xs"></i></a>
+            <a href="calculator.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calculator text-xs"></i></a>
+            <a href="timer.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-stopwatch text-xs"></i></a>
+        </nav>
     </div>
 </body>
 </html>

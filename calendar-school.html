@@ -4,94 +4,131 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>School Calendar - Study Hub</title>
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { animation: { 'fade-up':'fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards' }, keyframes: { fadeUp:{ '0%':{opacity:'0',transform:'translateY(16px)'},'100%':{opacity:'1',transform:'translateY(0)'} } } } } }
+    </script>
     <style>
-        body {
-            background-color: #000000;
-            color: #ffffff;
-            overflow: hidden;
+        * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        body { background: #08080c; overflow: hidden; }
+        .grad-card { background: linear-gradient(135deg, #111118 0%, #16162a 100%); border: 1px solid rgba(255,255,255,0.05); }
+        .dock { backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); }
+        .dock-btn { transition: all 0.2s ease; }
+        .dock-btn:hover { transform: translateY(-2px); }
+        .dock-btn:active { transform: scale(0.92); }
+
+        @media (max-width: 640px) {
+            header { flex-direction: column !important; gap: 8px !important; }
+            header > div { grid-column: span 1 !important; }
+            main { height: auto !important; min-height: 320px; padding: 12px !important; }
+            #calendar-grid > div { padding: 4px !important; min-height: 44px; }
+            #calendar-grid > div span { font-size: 0.6rem; }
+            #calendar-grid > div > div { font-size: 0.5rem; max-height: 30px; }
+            #event-modal > div { width: 90% !important; max-width: 340px !important; padding: 16px !important; }
+            #event-modal input[type="text"], #event-modal textarea { font-size: 0.75rem; }
+        }
+        @media (max-width: 380px) {
+            .dock-btn { width: 34px; height: 34px; }
         }
     </style>
 </head>
-<body class="bg-black text-white h-screen w-screen flex flex-col justify-center items-center p-4 font-sans select-none">
+<body class="text-white h-screen w-screen flex flex-col justify-center items-center p-4 font-sans select-none">
 
     <div class="w-full max-w-6xl mx-auto flex flex-col gap-4">
-        
-        <!-- Top Navigation / Header -->
-        <header class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-            <!-- Back to Home Button -->
-            <a href="index.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-center items-center shadow-lg hover:bg-gray-100 transition transform hover:scale-[1.02]">
-                <h1 class="text-lg font-bold tracking-wide">← Home</h1>
-                <p class="text-gray-600 text-[10px]">Return to dashboard</p>
+
+        <!-- Header -->
+        <header class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center opacity-0 animate-fade-up">
+            <a href="index.html" class="grad-card text-white rounded-2xl p-4 flex flex-col justify-center items-center shadow-xl hover:scale-[1.02] transition">
+                <h1 class="text-lg font-bold tracking-wide"><i class="fas fa-arrow-left text-xs mr-1"></i> Home</h1>
+                <p class="text-white/30 text-[10px]">Return to dashboard</p>
             </a>
 
-            <!-- Month Title & Controls -->
-            <div class="md:col-span-2 bg-white text-black rounded-xl p-4 flex justify-between items-center shadow-lg">
-                <button onclick="changeMonth(-1)" class="bg-black text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-800 transition">◀ Prev</button>
-                <h2 id="month-year" class="text-xl font-bold">Month Year</h2>
-                <button onclick="changeMonth(1)" class="bg-black text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-800 transition">Next ▶</button>
+            <div class="md:col-span-2 grad-card text-white rounded-2xl p-4 flex justify-between items-center shadow-xl">
+                <button onclick="changeMonth(-1)" class="bg-white/[0.06] text-white px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/[0.12] transition"><i class="fas fa-chevron-left text-[10px] mr-1"></i> Prev</button>
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+                        <i class="fas fa-calendar-days text-white text-xs"></i>
+                    </div>
+                    <h2 id="month-year" class="text-lg font-bold">Month Year</h2>
+                </div>
+                <button onclick="changeMonth(1)" class="bg-white/[0.06] text-white px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-white/[0.12] transition">Next <i class="fas fa-chevron-right text-[10px] ml-1"></i></button>
             </div>
         </header>
 
-        <!-- Main Calendar Grid Area -->
-        <main class="bg-white text-black rounded-xl p-5 shadow-lg flex flex-col h-[420px]">
-            <!-- Days of Week Header -->
-            <div class="grid grid-cols-7 text-center font-bold text-xs text-gray-500 pb-2 border-b">
-                <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div class="text-amber-600">Sat</div><div class="text-amber-600">Sun</div>
+        <!-- Calendar Grid -->
+        <main class="bg-white text-black rounded-2xl p-5 shadow-xl flex flex-col h-[420px] opacity-0 animate-fade-up" style="animation-delay:0.05s">
+            <div class="grid grid-cols-7 text-center font-bold text-[10px] text-gray-400 pb-2 border-b uppercase tracking-wider">
+                <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div class="text-amber-500">Sat</div><div class="text-amber-500">Sun</div>
             </div>
-            <!-- Days Grid (Injected via JS) -->
             <div id="calendar-grid" class="grid grid-cols-7 grid-rows-5 gap-1 flex-grow pt-2 overflow-hidden"></div>
         </main>
 
     </div>
 
-    <!-- Event Modal (Add / Edit) -->
-    <div id="event-modal" class="fixed inset-0 bg-black/70 flex justify-center items-center hidden z-50">
-        <div class="bg-white text-black p-6 rounded-xl w-96 shadow-2xl flex flex-col gap-3">
-            <h3 id="modal-title" class="font-bold text-lg border-b pb-1">Manage Event</h3>
-            
-            <input type="text" id="event-input" placeholder="Event title (e.g. Maths Exam)" class="border p-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-black">
-            
-            <textarea id="event-notes" placeholder="Notes (optional)..." class="border p-2 rounded-lg text-xs h-20 resize-none focus:outline-none focus:ring-2 focus:ring-black"></textarea>
-            
-            <!-- Style Selector -->
+    <!-- Event Modal -->
+    <div id="event-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center hidden z-50">
+        <div class="bg-[#111118] text-white border border-white/[0.06] p-6 rounded-2xl w-96 shadow-2xl flex flex-col gap-3">
+            <div class="flex items-center gap-2 border-b border-white/[0.06] pb-2">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+                    <i class="fas fa-calendar-plus text-white text-xs"></i>
+                </div>
+                <h3 id="modal-title" class="font-bold text-lg">Manage Event</h3>
+            </div>
+
+            <input type="text" id="event-input" placeholder="Event title (e.g. Maths Exam)" class="bg-white/[0.05] border border-white/[0.08] text-white p-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 transition placeholder:text-white/20">
+
+            <textarea id="event-notes" placeholder="Notes (optional)..." class="bg-white/[0.05] border border-white/[0.08] text-white p-2.5 rounded-xl text-xs h-20 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 transition placeholder:text-white/20"></textarea>
+
             <div class="flex flex-col gap-1.5 text-xs font-bold">
-                <span>Square Background Style:</span>
+                <span class="text-white/30 text-[10px] uppercase tracking-wider">Colour Style</span>
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="flex items-center gap-1.5 cursor-pointer bg-gray-50 p-1.5 rounded border">
-                        <input type="radio" name="event-style" value="red" checked class="accent-red-600"> Red
+                    <label class="flex items-center gap-1.5 cursor-pointer bg-white/[0.04] p-2 rounded-xl border border-white/[0.08] hover:bg-white/[0.08] transition">
+                        <input type="radio" name="event-style" value="red" checked class="accent-red-600"> <span class="text-white/70">Red</span>
                     </label>
-                    <label class="flex items-center gap-1.5 cursor-pointer bg-gray-50 p-1.5 rounded border">
-                        <input type="radio" name="event-style" value="blue" class="accent-blue-600"> Blue
+                    <label class="flex items-center gap-1.5 cursor-pointer bg-white/[0.04] p-2 rounded-xl border border-white/[0.08] hover:bg-white/[0.08] transition">
+                        <input type="radio" name="event-style" value="blue" class="accent-blue-600"> <span class="text-white/70">Blue</span>
                     </label>
-                    <label class="flex items-center gap-1.5 cursor-pointer bg-gray-50 p-1.5 rounded border">
-                        <input type="radio" name="event-style" value="blue-outline" class="accent-blue-600"> Blue Outline
+                    <label class="flex items-center gap-1.5 cursor-pointer bg-white/[0.04] p-2 rounded-xl border border-white/[0.08] hover:bg-white/[0.08] transition">
+                        <input type="radio" name="event-style" value="blue-outline" class="accent-blue-600"> <span class="text-white/70">Blue Outline</span>
                     </label>
-                    <label class="flex items-center gap-1.5 cursor-pointer bg-gray-50 p-1.5 rounded border">
-                        <input type="radio" name="event-style" value="none" class="accent-gray-600"> No Colour
+                    <label class="flex items-center gap-1.5 cursor-pointer bg-white/[0.04] p-2 rounded-xl border border-white/[0.08] hover:bg-white/[0.08] transition">
+                        <input type="radio" name="event-style" value="none" class="accent-gray-600"> <span class="text-white/70">No Colour</span>
                     </label>
                 </div>
             </div>
 
-            <div class="flex justify-between items-center mt-2">
-                <button id="delete-btn" onclick="deleteEvent()" class="px-3 py-2 bg-red-100 text-red-700 rounded-lg text-xs font-bold hover:bg-red-200 hidden">Delete</button>
+            <div class="flex justify-between items-center mt-1">
+                <button id="delete-btn" onclick="deleteEvent()" class="px-3 py-2 bg-red-500/10 text-red-400 border border-red-500/20 rounded-xl text-xs font-bold hover:bg-red-500/20 transition hidden"><i class="fas fa-trash text-[10px] mr-1"></i>Delete</button>
                 <div class="flex gap-2 ml-auto">
-                    <button onclick="closeModal()" class="px-4 py-2 bg-gray-200 text-black rounded-lg text-xs font-bold hover:bg-gray-300">Cancel</button>
-                    <button onclick="saveEvent()" class="px-4 py-2 bg-black text-white rounded-lg text-xs font-bold hover:bg-gray-800">Save</button>
+                    <button onclick="closeModal()" class="px-4 py-2 bg-white/[0.06] text-white/70 rounded-xl text-xs font-bold hover:bg-white/[0.12] transition">Cancel</button>
+                    <button onclick="saveEvent()" class="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl text-xs font-bold hover:brightness-110 transition">Save</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Calendar Logic Script -->
+    <!-- Quick Access Dock -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
+        <nav class="dock flex items-center gap-1 bg-[#111118]/90 border border-white/[0.06] rounded-full px-2 py-1.5 shadow-2xl shadow-black/50">
+            <a href="index.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-house text-xs"></i></a>
+            <a href="timetable.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-table-cells text-xs"></i></a>
+            <a href="homework.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-book-open text-xs"></i></a>
+            <a href="grades.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-chart-simple text-xs"></i></a>
+            <a href="calendar-school.html" class="dock-btn w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/80"><i class="fas fa-calendar-days text-xs"></i></a>
+            <a href="subjects.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-flask text-xs"></i></a>
+            <a href="python.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-code text-xs"></i></a>
+            <a href="calculator.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calculator text-xs"></i></a>
+            <a href="timer.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-stopwatch text-xs"></i></a>
+        </nav>
+    </div>
+
     <script>
         let currentDate = new Date();
         let selectedDateStr = '';
         let editingIndex = null;
         let events = JSON.parse(localStorage.getItem('school_calendar_events')) || {};
 
-        // Helper to format date into dd/mm/yyyy
         function formatDateUK(year, month, day) {
             return `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`;
         }
@@ -99,12 +136,10 @@
         function renderCalendar() {
             const year = currentDate.getFullYear();
             const month = currentDate.getMonth();
-
             document.getElementById('month-year').innerText = currentDate.toLocaleString('default', { month: 'long', year: 'numeric' });
 
-            const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7; // Monday start
+            const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7;
             const totalDays = new Date(year, month + 1, 0).getDate();
-
             const today = new Date();
             const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
             const todayDate = today.getDate();
@@ -112,83 +147,58 @@
             const grid = document.getElementById('calendar-grid');
             grid.innerHTML = '';
 
-            // Blank spaces for previous month overflow
             for (let i = 0; i < firstDayIndex; i++) {
-                grid.innerHTML += `<div class="bg-gray-50 rounded-lg opacity-30"></div>`;
+                grid.innerHTML += `<div class="bg-gray-50 rounded-xl opacity-20"></div>`;
             }
 
-            // Days of current month
             for (let day = 1; day <= totalDays; day++) {
                 const dateStr = formatDateUK(year, month, day);
                 const isToday = isCurrentMonth && day === todayDate;
-                
                 const currentDayOfWeek = new Date(year, month, day).getDay();
                 const isWeekend = (currentDayOfWeek === 0 || currentDayOfWeek === 6);
-                
                 const dayEvents = events[dateStr] || [];
                 
-                // Base background style (today vs weekend vs normal)
                 let boxStyleClass = isWeekend ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-gray-50 border-gray-200 text-black';
                 let dayNumClass = isWeekend ? 'text-amber-700' : 'text-gray-700';
 
                 if (isToday) {
-                    boxStyleClass = 'bg-emerald-600 text-white border-emerald-700 shadow-md';
+                    boxStyleClass = 'bg-emerald-600 text-white border-emerald-700 shadow-lg';
                     dayNumClass = 'text-white font-black';
                 }
 
                 if (dayEvents.length > 0) {
                     const latestStyle = dayEvents[dayEvents.length - 1].style;
-                    
-                    if (latestStyle === 'red') {
-                        boxStyleClass = 'bg-red-600 text-white border-red-700';
-                        dayNumClass = 'text-white';
-                    } else if (latestStyle === 'blue') {
-                        boxStyleClass = 'bg-blue-600 text-white border-blue-700';
-                        dayNumClass = 'text-white';
-                    } else if (latestStyle === 'blue-outline') {
+                    if (latestStyle === 'red') { boxStyleClass = 'bg-red-600 text-white border-red-700'; dayNumClass = 'text-white'; }
+                    else if (latestStyle === 'blue') { boxStyleClass = 'bg-blue-600 text-white border-blue-700'; dayNumClass = 'text-white'; }
+                    else if (latestStyle === 'blue-outline') {
                         const hasRed = dayEvents.some(e => e.style === 'red');
-                        if (hasRed) {
-                            boxStyleClass = 'bg-red-600 text-white border-4 border-blue-500 shadow-md';
-                            dayNumClass = 'text-white font-black';
-                        } else {
-                            boxStyleClass = 'bg-white border-4 border-blue-600 text-blue-900 shadow-md';
-                            dayNumClass = 'text-blue-700 font-bold';
-                        }
-                    } else if (latestStyle === 'none') {
-                        boxStyleClass = 'bg-gray-200 text-gray-900 border-gray-300';
-                        dayNumClass = 'text-gray-700';
+                        if (hasRed) { boxStyleClass = 'bg-red-600 text-white border-4 border-blue-500 shadow-md'; dayNumClass = 'text-white font-black'; }
+                        else { boxStyleClass = 'bg-white border-4 border-blue-600 text-blue-900 shadow-md'; dayNumClass = 'text-blue-700 font-bold'; }
                     }
-
-                    // If it's today and has custom styles, we can keep the event style or give it a special border highlight if needed. 
-                    // Keeping event styles prioritized matches your original setup logic.
+                    else if (latestStyle === 'none') { boxStyleClass = 'bg-gray-200 text-gray-900 border-gray-300'; dayNumClass = 'text-gray-700'; }
                 }
 
                 let eventsHtml = dayEvents.map((e, index) => {
                     let badgeClass = 'bg-black/20 text-current';
-                    if (boxStyleClass.includes('text-white')) {
-                        badgeClass = 'bg-black/30 text-white';
-                    }
+                    if (boxStyleClass.includes('text-white')) badgeClass = 'bg-black/30 text-white';
                     return `<div onclick="event.stopPropagation(); openEditModal('${dateStr}', ${index})" class="${badgeClass} text-[10px] px-1 py-0.5 rounded truncate mb-0.5 cursor-pointer hover:underline" title="${e.notes}">${e.title}</div>`;
                 }).join('');
 
                 grid.innerHTML += `
-                    <div onclick="openAddModal('${dateStr}')" class="${boxStyleClass} border rounded-lg p-1.5 flex flex-col justify-between transition cursor-pointer overflow-hidden h-full">
-                        <span class="font-bold text-xs ${dayNumClass}">${day} ${isToday ? '(Today)' : ''}</span>
+                    <div onclick="openAddModal('${dateStr}')" class="${boxStyleClass} border rounded-xl p-1.5 flex flex-col justify-between transition cursor-pointer overflow-hidden h-full hover:shadow-md">
+                        <span class="font-bold text-xs ${dayNumClass}">${day}${isToday ? ' <span class="text-[9px] font-normal opacity-70">(Today)</span>' : ''}</span>
                         <div class="overflow-y-auto flex-grow max-h-[50px] mt-1 pr-1">${eventsHtml}</div>
                     </div>
                 `;
             }
         }
 
-        function changeMonth(direction) {
-            currentDate.setMonth(currentDate.getMonth() + direction);
-            renderCalendar();
-        }
+        function changeMonth(direction) { currentDate.setMonth(currentDate.getMonth() + direction); renderCalendar(); }
 
         function openAddModal(dateStr) {
             selectedDateStr = dateStr;
             editingIndex = null;
-            document.getElementById('modal-title').innerText = `Add Event for ${dateStr}`;
+            document.getElementById('modal-title').innerText = `Add Event - ${dateStr}`;
             document.getElementById('event-input').value = '';
             document.getElementById('event-notes').value = '';
             document.querySelector('input[name="event-style"][value="red"]').checked = true;
@@ -201,8 +211,7 @@
             selectedDateStr = dateStr;
             editingIndex = index;
             const event = events[dateStr][index];
-
-            document.getElementById('modal-title').innerText = `Edit Event (${dateStr})`;
+            document.getElementById('modal-title').innerText = `Edit Event - ${dateStr}`;
             document.getElementById('event-input').value = event.title;
             document.getElementById('event-notes').value = event.notes || '';
             document.querySelector(`input[name="event-style"][value="${event.style || 'red'}"]`).checked = true;
@@ -211,24 +220,16 @@
             document.getElementById('event-input').focus();
         }
 
-        function closeModal() {
-            document.getElementById('event-modal').classList.add('hidden');
-        }
+        function closeModal() { document.getElementById('event-modal').classList.add('hidden'); }
 
         function saveEvent() {
             const title = document.getElementById('event-input').value.trim();
             const notes = document.getElementById('event-notes').value.trim();
             const style = document.querySelector('input[name="event-style"]:checked').value;
-
             if (title) {
                 if (!events[selectedDateStr]) events[selectedDateStr] = [];
-                
-                if (editingIndex !== null) {
-                    events[selectedDateStr][editingIndex] = { title, notes, style };
-                } else {
-                    events[selectedDateStr].push({ title, notes, style });
-                }
-                
+                if (editingIndex !== null) events[selectedDateStr][editingIndex] = { title, notes, style };
+                else events[selectedDateStr].push({ title, notes, style });
                 localStorage.setItem('school_calendar_events', JSON.stringify(events));
             }
             closeModal();
@@ -238,9 +239,7 @@
         function deleteEvent() {
             if (editingIndex !== null && events[selectedDateStr]) {
                 events[selectedDateStr].splice(editingIndex, 1);
-                if (events[selectedDateStr].length === 0) {
-                    delete events[selectedDateStr];
-                }
+                if (events[selectedDateStr].length === 0) delete events[selectedDateStr];
                 localStorage.setItem('school_calendar_events', JSON.stringify(events));
             }
             closeModal();

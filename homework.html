@@ -3,132 +3,166 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Homework Tracker - Study Hub</title>
-    <!-- Tailwind CSS CDN -->
+    <title>Homework - Study Hub</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { animation: { 'fade-up':'fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards' }, keyframes: { fadeUp:{ '0%':{opacity:'0',transform:'translateY(16px)'},'100%':{opacity:'1',transform:'translateY(0)'} } } } } }
+    </script>
     <style>
-        body {
-            background-color: #000000;
-            color: #ffffff;
-            overflow: hidden;
+        * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        body { background: #08080c; overflow: hidden; }
+        .grad-card { background: linear-gradient(135deg, #111118 0%, #16162a 100%); border: 1px solid rgba(255,255,255,0.05); }
+        .dock { backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); }
+        .dock-btn { transition: all 0.2s ease; }
+        .dock-btn:hover { transform: translateY(-2px); }
+        .dock-btn:active { transform: scale(0.92); }
+        .task-item { transition: all 0.15s ease; }
+        .task-item:hover { background: rgba(0,0,0,0.02); }
+        @media (max-width: 640px) {
+            header { grid-template-columns: 1fr !important; }
+            .grid-cols-4 { grid-template-columns: repeat(2, 1fr) !important; }
+            main { height: auto !important; min-height: auto !important; }
+            .task-item { padding: 8px !important; }
+            .task-item p { font-size: 13px !important; }
+            .task-item .text-[10px] { font-size: 9px !important; }
+        }
+        @media (max-width: 380px) {
+            .dock-btn { width: 34px; height: 34px; }
         }
     </style>
 </head>
-<body class="bg-black text-white h-screen w-screen flex flex-col justify-center items-center p-4 font-sans select-none">
-
-    <div class="w-full max-w-6xl mx-auto flex flex-col gap-4">
-        
-        <!-- Top Navigation / Header -->
-        <header class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-            <!-- Back to Home Button -->
-            <a href="index.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-center items-center shadow-lg hover:bg-gray-100 transition transform hover:scale-[1.02]">
-                <h1 class="text-lg font-bold tracking-wide">← Home</h1>
-                <p class="text-gray-600 text-[10px]">Return to dashboard</p>
-            </a>
-
-            <!-- Title & Summary -->
-            <div class="md:col-span-2 bg-white text-black rounded-xl p-4 flex justify-between items-center shadow-lg">
-                <div>
-                    <h2 class="text-xl font-bold">Homework & Assignments</h2>
-                    <p class="text-gray-600 text-xs">Track tasks, completion, submission, and notes</p>
+<body class="bg-[#08080c] text-white h-screen w-screen flex flex-col font-sans select-none">
+    <div class="flex-1 flex flex-col items-center justify-center p-4 pb-20 overflow-hidden">
+        <div class="w-full max-w-6xl mx-auto flex flex-col gap-3">
+            <header class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center animate-fade-up">
+                <a href="index.html" class="grad-card text-white rounded-2xl p-3.5 flex items-center justify-center gap-2 hover:bg-white/[0.03] transition">
+                    <i class="fas fa-arrow-left text-[10px] text-white/30"></i><span class="text-sm font-bold">Home</span>
+                </a>
+                <div class="md:col-span-2 grad-card rounded-2xl p-3.5 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20"><i class="fas fa-book-open text-white text-sm"></i></div>
+                        <div><h2 class="text-base font-black">Homework</h2><p class="text-white/30 text-[10px] font-medium">Track tasks & assignments</p></div>
+                    </div>
+                    <button onclick="openModal()" class="bg-white text-black px-4 py-2 rounded-xl text-xs font-bold hover:bg-gray-100 transition flex items-center gap-1.5"><i class="fas fa-plus text-[10px]"></i> Add Task</button>
                 </div>
-                <button onclick="openModal()" class="bg-black text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-gray-800 transition">+ Add Task</button>
-            </div>
-        </header>
+            </header>
 
-        <!-- Main Task List Area -->
-        <main class="bg-white text-black rounded-xl p-5 shadow-lg flex flex-col h-[420px]">
-            <div class="font-bold text-xs text-gray-500 pb-2 border-b flex justify-between items-center px-2">
-                <span>Task & Subject (Click to view notes)</span>
-                <div class="flex gap-6 text-[10px] font-bold">
-                    <span class="w-12 text-center">Done</span>
-                    <span class="w-16 text-center">Submitted</span>
-                    <span class="w-10 text-right">Actions</span>
+            <!-- Stats -->
+            <div class="grid grid-cols-4 gap-3 animate-fade-up" style="animation-delay:0.05s">
+                <div class="grad-card rounded-2xl p-3 flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-white/[0.06] flex items-center justify-center"><i class="fas fa-list text-white/40 text-xs"></i></div><div><div class="text-lg font-black" id="stat-total">0</div><div class="text-[9px] text-white/25 font-bold uppercase tracking-widest">Total</div></div></div>
+                <div class="grad-card rounded-2xl p-3 flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center"><i class="fas fa-check text-emerald-400 text-xs"></i></div><div><div class="text-lg font-black text-emerald-400" id="stat-done">0</div><div class="text-[9px] text-white/25 font-bold uppercase tracking-widest">Done</div></div></div>
+                <div class="grad-card rounded-2xl p-3 flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center"><i class="fas fa-fire text-red-400 text-xs"></i></div><div><div class="text-lg font-black text-red-400" id="stat-overdue">0</div><div class="text-[9px] text-white/25 font-bold uppercase tracking-widest">Overdue</div></div></div>
+                <div class="grad-card rounded-2xl p-3 flex items-center gap-3"><div class="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center"><i class="fas fa-clock text-amber-400 text-xs"></i></div><div><div class="text-lg font-black text-amber-400" id="stat-due-week">0</div><div class="text-[9px] text-white/25 font-bold uppercase tracking-widest">Due This Week</div></div></div>
+            </div>
+
+            <!-- Task List -->
+            <main class="bg-white text-black rounded-2xl p-4 shadow-xl flex flex-col animate-fade-up" style="animation-delay:0.08s; height: calc(100vh - 320px); min-height: 300px;">
+                <div class="font-bold text-[10px] text-gray-300 pb-2 border-b border-gray-100 flex justify-between items-center px-2 uppercase tracking-wider">
+                    <span>Task & Subject</span>
+                    <div class="flex gap-5"><span class="w-12 text-center">Done</span><span class="w-16 text-center">Submitted</span><span class="w-8"></span></div>
                 </div>
-            </div>
-            <!-- Tasks List (Injected via JS) -->
-            <div id="task-list" class="flex-grow overflow-y-auto divide-y divide-gray-100 pr-1"></div>
-        </main>
-
+                <div id="task-list" class="flex-grow overflow-y-auto divide-y divide-gray-50 pr-1"></div>
+            </main>
+        </div>
     </div>
 
-    <!-- Add Task Modal -->
-    <div id="task-modal" class="fixed inset-0 bg-black/70 flex justify-center items-center hidden z-50">
-        <div class="bg-white text-black p-6 rounded-xl w-96 shadow-2xl flex flex-col gap-3">
-            <h3 class="font-bold text-lg border-b pb-1">New Assignment</h3>
-            
-            <input type="text" id="task-title" placeholder="Task name (e.g. Physics past paper)" class="border p-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-black">
-            
-            <input type="text" id="task-subject" placeholder="Subject (e.g. Science)" class="border p-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-black">
-            
-            <input type="date" id="task-date" class="border p-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-black">
+    <!-- Quick Access Dock -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
+        <nav class="dock flex items-center gap-1 bg-[#111118]/90 border border-white/[0.06] rounded-full px-2 py-1.5 shadow-2xl shadow-black/50">
+            <a href="index.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-house text-xs"></i></a>
+            <a href="timetable.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-table-cells text-xs"></i></a>
+            <a href="homework.html" class="dock-btn w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/80"><i class="fas fa-book-open text-xs"></i></a>
+            <a href="calendar-school.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calendar-days text-xs"></i></a>
+            <a href="subjects.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-flask text-xs"></i></a>
+            <a href="python.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-code text-xs"></i></a>
+            <a href="calculator.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calculator text-xs"></i></a>
+            <a href="timer.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-stopwatch text-xs"></i></a>
+        </nav>
+    </div>
 
-            <textarea id="task-notes" placeholder="Notes & details (optional)..." class="border p-2 rounded-lg text-xs h-20 resize-none focus:outline-none focus:ring-2 focus:ring-black"></textarea>
-
-            <div class="flex justify-end gap-2 mt-2">
-                <button onclick="closeModal()" class="px-4 py-2 bg-gray-200 text-black rounded-lg text-xs font-bold hover:bg-gray-300">Cancel</button>
-                <button onclick="saveTask()" class="px-4 py-2 bg-black text-white rounded-lg text-xs font-bold hover:bg-gray-800">Save Task</button>
+    <!-- Modal -->
+    <div id="task-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center hidden z-50">
+        <div class="bg-[#111118] border border-white/[0.06] text-white p-6 rounded-2xl w-96 shadow-2xl flex flex-col gap-3">
+            <h3 class="font-black text-base">New Assignment</h3>
+            <input type="text" id="task-title" placeholder="Task name" class="bg-white/5 border border-white/[0.08] p-2.5 rounded-xl text-sm w-full focus:outline-none focus:ring-2 focus:ring-amber-500/30 transition text-white placeholder-white/20">
+            <input type="text" id="task-subject" placeholder="Subject" class="bg-white/5 border border-white/[0.08] p-2.5 rounded-xl text-sm w-full focus:outline-none focus:ring-2 focus:ring-amber-500/30 transition text-white placeholder-white/20">
+            <input type="date" id="task-date" class="bg-white/5 border border-white/[0.08] p-2.5 rounded-xl text-sm w-full focus:outline-none focus:ring-2 focus:ring-amber-500/30 transition text-white">
+            <textarea id="task-notes" placeholder="Notes (optional)..." class="bg-white/5 border border-white/[0.08] p-2.5 rounded-xl text-xs h-20 resize-none focus:outline-none focus:ring-2 focus:ring-amber-500/30 transition text-white placeholder-white/20"></textarea>
+            <div class="flex justify-end gap-2 mt-1">
+                <button onclick="closeModal()" class="px-4 py-2 bg-white/5 text-white/50 rounded-xl text-xs font-bold hover:bg-white/10 transition">Cancel</button>
+                <button onclick="saveTask()" class="px-4 py-2 bg-amber-500 text-white rounded-xl text-xs font-bold hover:bg-amber-400 transition shadow-lg shadow-amber-500/20">Save</button>
             </div>
         </div>
     </div>
 
-    <!-- Task Manager Script -->
     <script>
         let tasks = JSON.parse(localStorage.getItem('study_hub_homework')) || [];
+
+        function getDueInfo(dateStr) {
+            if (!dateStr) return { label:'', color:'' };
+            const now = new Date(); now.setHours(0,0,0,0);
+            const due = new Date(dateStr + 'T00:00:00');
+            const diff = Math.ceil((due - now) / (1000*60*60*24));
+            if (diff < 0) return { label:`${Math.abs(diff)}d overdue`, color:'text-red-500 bg-red-50' };
+            if (diff === 0) return { label:'Due today', color:'text-amber-600 bg-amber-50' };
+            if (diff === 1) return { label:'Due tomorrow', color:'text-orange-500 bg-orange-50' };
+            if (diff <= 7) return { label:`Due in ${diff}d`, color:'text-yellow-600 bg-yellow-50' };
+            return { label:`${diff}d left`, color:'text-gray-400 bg-gray-50' };
+        }
+
+        function updateStats() {
+            const now = new Date(); now.setHours(0,0,0,0);
+            const weekEnd = new Date(now); weekEnd.setDate(weekEnd.getDate() + 7);
+            document.getElementById('stat-total').textContent = tasks.length;
+            document.getElementById('stat-done').textContent = tasks.filter(t => t.done).length;
+            document.getElementById('stat-overdue').textContent = tasks.filter(t => {
+                if (t.done || !t.date) return false;
+                return new Date(t.date + 'T00:00:00') < now;
+            }).length;
+            document.getElementById('stat-due-week').textContent = tasks.filter(t => {
+                if (t.done || !t.date) return false;
+                const d = new Date(t.date + 'T00:00:00');
+                return d >= now && d <= weekEnd;
+            }).length;
+        }
 
         function renderTasks() {
             const list = document.getElementById('task-list');
             list.innerHTML = '';
-
-            if (tasks.length === 0) {
-                list.innerHTML = `<div class="flex items-center justify-center h-full text-gray-400 text-sm">No homework tasks added yet. Click "+ Add Task" to get started!</div>`;
+            updateStats();
+            if (!tasks.length) {
+                list.innerHTML = '<div class="flex flex-col items-center justify-center h-full text-gray-300 gap-2"><i class="fas fa-inbox text-2xl text-gray-200"></i><p class="text-sm">No homework yet</p><p class="text-[10px] text-gray-200">Click "+ Add Task" to start</p></div>';
                 return;
             }
-
-            tasks.forEach((task, index) => {
-                const notesSection = task.notes ? `<p class="text-xs text-gray-600 mt-2 bg-gray-100 p-2 rounded border">${task.notes}</p>` : '';
-                
+            tasks.forEach((task, i) => {
+                const dueInfo = getDueInfo(task.date);
                 list.innerHTML += `
-                    <div class="py-3 px-2 hover:bg-gray-50 rounded-lg transition cursor-pointer" onclick="toggleExpand(${index})">
+                    <div class="task-item py-3 px-2 rounded-xl cursor-pointer group" onclick="toggleExpand(${i})">
                         <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-3 flex-grow">
-                                <div>
-                                    <p class="text-sm font-bold ${task.done ? 'line-through text-gray-400' : 'text-black'}">${task.title}</p>
-                                    <div class="flex gap-2 text-[10px] text-gray-500 mt-0.5">
-                                        <span class="bg-gray-200 px-1.5 py-0.5 rounded font-semibold">${task.subject || 'General'}</span>
-                                        <span>Due: ${task.date || 'No date'}</span>
-                                        ${task.notes ? '<span class="text-blue-600 font-semibold">• Has Notes</span>' : ''}
+                            <div class="flex items-center gap-3 flex-grow min-w-0">
+                                <div class="w-2 h-2 rounded-full shrink-0 ${task.done ? 'bg-emerald-400' : 'bg-gray-200'}"></div>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-bold ${task.done ? 'line-through text-gray-300' : 'text-black'} truncate">${task.title}</p>
+                                    <div class="flex gap-2 text-[10px] text-gray-400 mt-0.5 items-center">
+                                        <span class="bg-gray-100 px-1.5 py-0.5 rounded-md font-semibold">${task.subject || 'General'}</span>
+                                        ${task.date ? `<span class="${dueInfo.color} px-1.5 py-0.5 rounded-md font-bold">${dueInfo.label}</span>` : ''}
+                                        ${task.notes ? '<span class="text-blue-400 font-semibold"><i class="fas fa-sticky-note text-[8px] mr-0.5"></i>Notes</span>' : ''}
                                     </div>
                                 </div>
                             </div>
-                            
-                            <div class="flex items-center gap-6 shrink-0">
-                                <div class="w-12 flex justify-center">
-                                    <input type="checkbox" ${task.done ? 'checked' : ''} onclick="event.stopPropagation(); toggleStatus(${index}, 'done')" class="w-4 h-4 accent-black cursor-pointer" title="Mark as Done">
-                                </div>
-                                <div class="w-16 flex justify-center">
-                                    <input type="checkbox" ${task.submitted ? 'checked' : ''} onclick="event.stopPropagation(); toggleStatus(${index}, 'submitted')" class="w-4 h-4 accent-black cursor-pointer" title="Mark as Submitted">
-                                </div>
-                                <div class="w-10 flex justify-end">
-                                    <button onclick="event.stopPropagation(); deleteTask(${index})" class="text-xs text-red-600 hover:bg-red-50 p-1.5 rounded transition font-bold">Delete</button>
-                                </div>
+                            <div class="flex items-center gap-5 shrink-0">
+                                <div class="w-12 flex justify-center"><input type="checkbox" ${task.done?'checked':''} onclick="event.stopPropagation();toggleStatus(${i},'done')" class="w-4 h-4 accent-black cursor-pointer"></div>
+                                <div class="w-16 flex justify-center"><input type="checkbox" ${task.submitted?'checked':''} onclick="event.stopPropagation();toggleStatus(${i},'submitted')" class="w-4 h-4 accent-black cursor-pointer"></div>
+                                <div class="w-8 flex justify-end"><button onclick="event.stopPropagation();deleteTask(${i})" class="text-xs text-red-300 hover:text-red-500 p-1.5 rounded-lg transition opacity-0 group-hover:opacity-100"><i class="fas fa-trash text-[10px]"></i></button></div>
                             </div>
                         </div>
-                        <div id="notes-${index}" class="hidden pr-2 mt-1">
-                            ${notesSection || '<p class="text-xs text-gray-400 italic mt-1">No notes added for this task.</p>'}
-                        </div>
-                    </div>
-                `;
+                        <div id="notes-${i}" class="hidden pr-2 mt-1">${task.notes ? `<p class="text-xs text-gray-500 bg-gray-50 p-2 rounded-xl border border-gray-100">${task.notes}</p>` : '<p class="text-xs text-gray-300 italic">No notes</p>'}</div>
+                    </div>`;
             });
         }
 
-        function toggleExpand(index) {
-            const notesEl = document.getElementById(`notes-${index}`);
-            if (notesEl) {
-                notesEl.classList.toggle('hidden');
-            }
-        }
-
+        function toggleExpand(i) { const el = document.getElementById(`notes-${i}`); if (el) el.classList.toggle('hidden'); }
         function openModal() {
             document.getElementById('task-title').value = '';
             document.getElementById('task-subject').value = '';
@@ -137,45 +171,21 @@
             document.getElementById('task-modal').classList.remove('hidden');
             document.getElementById('task-title').focus();
         }
-
-        function closeModal() {
-            document.getElementById('task-modal').classList.add('hidden');
-        }
-
+        function closeModal() { document.getElementById('task-modal').classList.add('hidden'); }
         function saveTask() {
             const title = document.getElementById('task-title').value.trim();
-            const subject = document.getElementById('task-subject').value.trim();
-            const date = document.getElementById('task-date').value;
-            const notes = document.getElementById('task-notes').value.trim();
-
-            if (title) {
-                tasks.push({ title, subject, date, notes, done: false, submitted: false });
-                localStorage.setItem('study_hub_homework', JSON.stringify(tasks));
-                closeModal();
-                renderTasks();
-            }
+            if (!title) return;
+            tasks.push({ title, subject: document.getElementById('task-subject').value.trim(), date: document.getElementById('task-date').value, notes: document.getElementById('task-notes').value.trim(), done: false, submitted: false });
+            localStorage.setItem('study_hub_homework', JSON.stringify(tasks));
+            closeModal(); renderTasks();
         }
-
-        function toggleStatus(index, field) {
-            // Toggle the clicked status
-            tasks[index][field] = !tasks[index][field];
-            
-            // Check if BOTH are now true
-            if (tasks[index].done && tasks[index].submitted) {
-                // Remove the task from the array if fully completed
-                tasks.splice(index, 1);
-            }
-            
-            // Save to local storage and re-render the list
+        function toggleStatus(i, field) {
+            tasks[i][field] = !tasks[i][field];
+            if (tasks[i].done && tasks[i].submitted) tasks.splice(i, 1);
             localStorage.setItem('study_hub_homework', JSON.stringify(tasks));
             renderTasks();
         }
-
-        function deleteTask(index) {
-            tasks.splice(index, 1);
-            localStorage.setItem('study_hub_homework', JSON.stringify(tasks));
-            renderTasks();
-        }
+        function deleteTask(i) { tasks.splice(i, 1); localStorage.setItem('study_hub_homework', JSON.stringify(tasks)); renderTasks(); }
 
         renderTasks();
     </script>

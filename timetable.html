@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timetable - Study Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { animation: { 'fade-up':'fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards' }, keyframes: { fadeUp:{ '0%':{opacity:'0',transform:'translateY(16px)'},'100%':{opacity:'1',transform:'translateY(0)'} } } } } }
+    </script>
+    <style>
+        * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        body { background: #08080c; overflow: hidden; }
+        .grad-card { background: linear-gradient(135deg, #111118 0%, #16162a 100%); border: 1px solid rgba(255,255,255,0.05); }
+        .timetable-cell { transition: all 0.15s cubic-bezier(0.16,1,0.3,1); }
+        .timetable-cell:hover { transform: scale(1.03); z-index: 10; }
+        .dock { backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); }
+        .dock-btn { transition: all 0.2s ease; }
+        .dock-btn:hover { transform: translateY(-2px); }
+        .dock-btn:active { transform: scale(0.92); }
+        .set-week-btn { transition: all 0.2s ease; }
+        @media (max-width: 640px) {
+            header { grid-template-columns: 1fr !important; }
+            main { height: auto !important; min-height: auto !important; overflow-x: auto !important; }
+            #timetable-body { min-width: 500px; }
+            .timetable-cell { min-height: 56px !important; }
+            .timetable-cell span { font-size: 9px !important; }
+            [id^="day-header-"] { font-size: 10px !important; padding: 6px !important; }
+        }
+        @media (max-width: 380px) {
+            .dock-btn { width: 34px; height: 34px; }
+        }
+        @media print {
+            body { background: #fff !important; overflow: visible !important; }
+            .no-print, .dock, #main-dock, #lesson-modal, #set-week-modal { display: none !important; }
+            .grad-card { background: #fff !important; border: none !important; box-shadow: none !important; }
+            .timetable-cell { transform: none !important; box-shadow: none !important; }
+            main { background: #fff !important; box-shadow: none !important; border: 1px solid #ddd !important; height: auto !important; overflow: visible !important; }
+            .print-title { display: block !important; text-align: center; font-size: 18px; font-weight: 800; margin-bottom: 8px; color: #000; }
+            .print-week { display: block !important; text-align: center; font-size: 12px; font-weight: 600; margin-bottom: 16px; color: #555; }
+            .print-break { page-break-before: always; }
+            #timetable-body { overflow: visible !important; }
+            .timetable-cell { border: 1px solid #ccc !important; min-height: 50px !important; }
+            .timetable-cell span { color: #000 !important; }
+        }
+    </style>
+</head>
+<body class="bg-[#08080c] text-white h-screen w-screen flex flex-col font-sans select-none">
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col items-center justify-center p-4 pb-20 overflow-hidden">
+        <div class="w-full max-w-6xl mx-auto flex flex-col gap-3">
+
+            <!-- Header -->
+            <header class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center animate-fade-up no-print">
+                <a href="index.html" class="grad-card text-white rounded-2xl p-3.5 flex items-center justify-center gap-2 hover:bg-white/[0.03] transition">
+                    <i class="fas fa-arrow-left text-[10px] text-white/30"></i>
+                    <span class="text-sm font-bold">Home</span>
+                </a>
+                <div class="md:col-span-2 grad-card rounded-2xl p-3.5 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-lg shadow-violet-500/20">
+                            <i class="fas fa-table-cells text-white text-sm"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-black">Timetable</h2>
+                            <p class="text-white/30 text-[10px] font-medium" id="week-indicator">Loading...</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="printTimetable()" class="bg-white/10 text-white/70 px-3 py-1.5 rounded-xl text-[11px] font-bold hover:bg-white/15 transition flex items-center gap-1.5">
+                            <i class="fas fa-print text-[9px]"></i> Print
+                        </button>
+                        <button onclick="openSetWeekModal()" class="bg-white/10 text-white/70 px-3 py-1.5 rounded-xl text-[11px] font-bold hover:bg-white/15 transition flex items-center gap-1.5">
+                            <i class="fas fa-calendar-check text-[9px]"></i> Set Week
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Week Tabs -->
+            <div class="flex gap-2 animate-fade-up no-print" style="animation-delay:0.05s">
+                <button id="tab-weekA" onclick="switchWeek('A')" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border-2">
+                    <i class="fas fa-calendar text-[10px] mr-1.5"></i> Week A
+                </button>
+                <button id="tab-weekB" onclick="switchWeek('B')" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border-2">
+                    <i class="fas fa-calendar text-[10px] mr-1.5"></i> Week B
+                </button>
+            </div>
+
+            <!-- Timetable Grid -->
+            <div class="print-title hidden">My Timetable</div>
+            <div id="print-week-label" class="print-week hidden"></div>
+            <main class="bg-white text-black rounded-2xl p-3 shadow-xl flex flex-col animate-fade-up" style="animation-delay:0.08s; height: calc(100vh - 270px); min-height: 360px;">
+                <div class="grid grid-cols-[52px_1fr_1fr_1fr_1fr_1fr] gap-1 mb-1">
+                    <div class="text-[9px] font-bold text-gray-300 uppercase tracking-wider flex items-end justify-center pb-1">P</div>
+                    <div id="day-header-0" class="text-center font-bold text-[11px] py-2 rounded-xl bg-gray-50 text-gray-400 transition-all">Mon</div>
+                    <div id="day-header-1" class="text-center font-bold text-[11px] py-2 rounded-xl bg-gray-50 text-gray-400 transition-all">Tue</div>
+                    <div id="day-header-2" class="text-center font-bold text-[11px] py-2 rounded-xl bg-gray-50 text-gray-400 transition-all">Wed</div>
+                    <div id="day-header-3" class="text-center font-bold text-[11px] py-2 rounded-xl bg-gray-50 text-gray-400 transition-all">Thu</div>
+                    <div id="day-header-4" class="text-center font-bold text-[11px] py-2 rounded-xl bg-gray-50 text-gray-400 transition-all">Fri</div>
+                </div>
+                <div id="timetable-body" class="grid grid-cols-[52px_1fr_1fr_1fr_1fr_1fr] gap-1 flex-grow overflow-y-auto pr-1"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Quick Access Dock -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50">
+        <nav class="dock flex items-center gap-1 bg-[#111118]/90 border border-white/[0.06] rounded-full px-2 py-1.5 shadow-2xl shadow-black/50">
+            <a href="index.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-house text-xs"></i></a>
+            <a href="timetable.html" class="dock-btn w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/80"><i class="fas fa-table-cells text-xs"></i></a>
+            <a href="homework.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-book-open text-xs"></i></a>
+            <a href="grades.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-chart-simple text-xs"></i></a>
+            <a href="calendar-school.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calendar-days text-xs"></i></a>
+            <a href="subjects.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-flask text-xs"></i></a>
+            <a href="python.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-code text-xs"></i></a>
+            <a href="calculator.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calculator text-xs"></i></a>
+            <a href="timer.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-stopwatch text-xs"></i></a>
+        </nav>
+    </div>
+
+    <!-- Lesson Edit Modal -->
+    <div id="lesson-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center hidden z-50">
+        <div class="bg-[#111118] border border-white/[0.06] text-white p-6 rounded-2xl w-96 shadow-2xl flex flex-col gap-3">
+            <h3 id="modal-title" class="font-black text-base">Edit Lesson</h3>
+            <div>
+                <label class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-1 block">Subject</label>
+                <input type="text" id="lesson-subject" placeholder="e.g. Mathematics" list="subject-suggestions" class="bg-white/5 border border-white/[0.08] p-2.5 rounded-xl text-sm w-full focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-500/50 transition text-white placeholder-white/20">
+                <datalist id="subject-suggestions">
+                    <option value="Mathematics"><option value="English"><option value="Geography"><option value="Business Studies"><option value="Music"><option value="Computer Science"><option value="Combined Science"><option value="History"><option value="Art"><option value="PE"><option value="Food Tech"><option value="RE"><option value="French"><option value="Drama">
+                </datalist>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-1 block">Room</label>
+                    <input type="text" id="lesson-room" placeholder="e.g. B12" class="bg-white/5 border border-white/[0.08] p-2.5 rounded-xl text-sm w-full focus:outline-none focus:ring-2 focus:ring-violet-500/30 transition text-white placeholder-white/20">
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-1 block">Teacher</label>
+                    <input type="text" id="lesson-teacher" placeholder="e.g. Mr. Smith" class="bg-white/5 border border-white/[0.08] p-2.5 rounded-xl text-sm w-full focus:outline-none focus:ring-2 focus:ring-violet-500/30 transition text-white placeholder-white/20">
+                </div>
+            </div>
+            <div>
+                <label class="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-2 block">Colour</label>
+                <div id="colour-grid" class="grid grid-cols-6 gap-2"></div>
+            </div>
+            <div class="flex justify-between items-center mt-1">
+                <button onclick="clearLesson()" class="px-3 py-2 bg-red-500/10 text-red-400 rounded-xl text-xs font-bold hover:bg-red-500/20 transition">Clear</button>
+                <div class="flex gap-2">
+                    <button onclick="closeModal()" class="px-4 py-2 bg-white/5 text-white/50 rounded-xl text-xs font-bold hover:bg-white/10 transition">Cancel</button>
+                    <button onclick="saveLesson()" class="px-4 py-2 bg-violet-600 text-white rounded-xl text-xs font-bold hover:bg-violet-500 transition shadow-lg shadow-violet-600/20">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Set Week Modal -->
+    <div id="set-week-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center hidden z-50">
+        <div class="bg-[#111118] border border-white/[0.06] text-white p-6 rounded-2xl w-80 shadow-2xl flex flex-col gap-4">
+            <h3 class="font-black text-base">Set Active Week</h3>
+            <p class="text-white/30 text-xs">Choose which week is currently active.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="setManualWeek('A')" id="set-week-a" class="py-4 rounded-xl text-sm font-bold border-2 transition-all hover:scale-[1.02]">
+                    <i class="fas fa-calendar text-lg mb-1 block"></i> Week A
+                </button>
+                <button onclick="setManualWeek('B')" id="set-week-b" class="py-4 rounded-xl text-sm font-bold border-2 transition-all hover:scale-[1.02]">
+                    <i class="fas fa-calendar text-lg mb-1 block"></i> Week B
+                </button>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="clearManualWeek()" class="flex-1 py-2 bg-white/5 text-white/30 rounded-xl text-xs font-bold hover:bg-white/10 transition">Reset to Auto</button>
+                <button onclick="closeSetWeekModal()" class="flex-1 py-2 bg-violet-600 text-white rounded-xl text-xs font-bold hover:bg-violet-500 transition shadow-lg shadow-violet-600/20">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DAYS = ['monday','tuesday','wednesday','thursday','friday'];
+        const PERIODS = 5;
+
+        const SUBJECT_COLOURS = {
+            'Mathematics':'#3b82f6','English':'#a855f7','Geography':'#22c55e','Business Studies':'#f59e0b',
+            'Music':'#ec4899','Computer Science':'#06b6d4','Combined Science':'#14b8a6','History':'#f97316',
+            'Art':'#f43f5e','PE':'#84cc16','Food Tech':'#ef4444','RE':'#6366f1','French':'#8b5cf6','Drama':'#d946ef',
+        };
+
+        const COLOUR_SWATCHES = [
+            { name:'Blue',solid:'#3b82f6' },{ name:'Purple',solid:'#a855f7' },{ name:'Green',solid:'#22c55e' },
+            { name:'Amber',solid:'#f59e0b' },{ name:'Pink',solid:'#ec4899' },{ name:'Cyan',solid:'#06b6d4' },
+            { name:'Teal',solid:'#14b8a6' },{ name:'Orange',solid:'#f97316' },{ name:'Rose',solid:'#f43f5e' },
+            { name:'Lime',solid:'#84cc16' },{ name:'Red',solid:'#ef4444' },{ name:'Indigo',solid:'#6366f1' },
+        ];
+
+        let timetable = JSON.parse(localStorage.getItem('study_hub_timetable')) || { A:{}, B:{} };
+        let currentWeek = 'A';
+        let editingDay = null, editingPeriod = null, selectedColour = null;
+
+        function getAutoWeek() {
+            const now = new Date();
+            const startOfYear = new Date(now.getFullYear(), 0, 1);
+            const weekNum = Math.floor((now - startOfYear) / (7 * 24 * 60 * 60 * 1000));
+            return weekNum % 2 === 0 ? 'A' : 'B';
+        }
+
+        function getEffectiveWeek() {
+            const override = localStorage.getItem('study_hub_timetable_override');
+            return override || getAutoWeek();
+        }
+
+        function renderTimetable() {
+            const body = document.getElementById('timetable-body');
+            body.innerHTML = '';
+            const today = new Date();
+            const todayIndex = today.getDay() === 0 ? -1 : today.getDay() - 1;
+            const effectiveWeek = getEffectiveWeek();
+            const isCurrentWeek = currentWeek === effectiveWeek;
+
+            for (let p = 0; p < PERIODS; p++) {
+                const label = document.createElement('div');
+                label.className = 'text-[10px] font-black text-gray-300 flex items-center justify-center rounded-xl bg-gray-50';
+                label.textContent = `P${p+1}`;
+                body.appendChild(label);
+
+                for (let d = 0; d < 5; d++) {
+                    const cell = document.createElement('div');
+                    const day = DAYS[d];
+                    const lessons = timetable[currentWeek][day] || [];
+                    const lesson = lessons[p] || null;
+                    const isToday = isCurrentWeek && d === todayIndex;
+
+                    let cls = 'timetable-cell rounded-xl p-2 flex flex-col justify-between cursor-pointer border-2 min-h-[68px]';
+
+                    if (lesson && lesson.subject) {
+                        const colour = lesson.colour || SUBJECT_COLOURS[lesson.subject] || '#6b7280';
+                        cls += isToday ? ' border-white/40 shadow-lg' : ' border-transparent';
+                        cell.style.background = colour + '12';
+                        cell.style.borderColor = isToday ? colour + '60' : 'transparent';
+                        cell.innerHTML = `
+                            <div class="flex items-start justify-between">
+                                <span class="text-[11px] font-bold truncate" style="color:${colour}">${lesson.subject}</span>
+                                ${isToday ? '<span class="text-[7px] bg-black text-white px-1.5 py-0.5 rounded-full font-bold shrink-0 ml-1">TODAY</span>' : ''}
+                            </div>
+                            <div class="flex flex-col gap-0.5">
+                                ${lesson.room ? `<span class="text-[10px] text-gray-400 font-semibold">${lesson.room}</span>` : ''}
+                                ${lesson.teacher ? `<span class="text-[9px] text-gray-300 truncate">${lesson.teacher}</span>` : ''}
+                            </div>`;
+                    } else {
+                        cls += isToday ? ' bg-gray-100 border-gray-300 shadow-sm' : ' bg-gray-50 border-gray-200 hover:bg-gray-100';
+                        cell.innerHTML = `<div class="flex items-center justify-center h-full"><span class="text-gray-200 text-lg font-light">+</span></div>`;
+                    }
+
+                    cell.className = cls;
+                    cell.onclick = () => openModal(day, p);
+                    body.appendChild(cell);
+                }
+            }
+
+            highlightDayHeaders();
+        }
+
+        function highlightDayHeaders() {
+            const today = new Date();
+            const todayIndex = today.getDay() === 0 ? -1 : today.getDay() - 1;
+            const effectiveWeek = getEffectiveWeek();
+            const isCurrentWeek = currentWeek === effectiveWeek;
+            for (let d = 0; d < 5; d++) {
+                const h = document.getElementById(`day-header-${d}`);
+                h.className = isCurrentWeek && d === todayIndex
+                    ? 'text-center font-black text-[11px] py-2 rounded-xl bg-black text-white shadow-md transition-all'
+                    : 'text-center font-bold text-[11px] py-2 rounded-xl bg-gray-50 text-gray-400 transition-all';
+            }
+        }
+
+        function updateWeekIndicator() {
+            const effective = getEffectiveWeek();
+            const isCurrent = currentWeek === effective;
+            document.getElementById('week-indicator').textContent = isCurrent ? 'This is the active week' : `${effective === 'A' ? 'Week A' : 'Week B'} is currently active`;
+        }
+
+        function switchWeek(week) {
+            currentWeek = week;
+            const tabA = document.getElementById('tab-weekA');
+            const tabB = document.getElementById('tab-weekB');
+            if (week === 'A') {
+                tabA.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border-2 border-violet-500 bg-violet-500/10 text-violet-400';
+                tabB.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border-2 border-white/[0.06] bg-white/[0.02] text-white/30 hover:border-white/10';
+            } else {
+                tabB.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border-2 border-violet-500 bg-violet-500/10 text-violet-400';
+                tabA.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold transition-all border-2 border-white/[0.06] bg-white/[0.02] text-white/30 hover:border-white/10';
+            }
+            renderTimetable();
+            updateWeekIndicator();
+        }
+
+        function renderColourGrid() {
+            document.getElementById('colour-grid').innerHTML = COLOUR_SWATCHES.map(s => {
+                const sel = selectedColour === s.solid;
+                return `<button type="button" onclick="selectColour('${s.solid}')" class="w-8 h-8 rounded-full border-2 ${sel ? 'border-white scale-110 shadow-lg' : 'border-white/10 hover:border-white/30'} transition-all" style="background:${s.solid}" title="${s.name}"></button>`;
+            }).join('');
+        }
+
+        function selectColour(s) { selectedColour = s; renderColourGrid(); }
+
+        function openModal(day, period) {
+            editingDay = day;
+            editingPeriod = period;
+            document.getElementById('modal-title').textContent = `Week ${currentWeek} - ${day.charAt(0).toUpperCase()+day.slice(1)} - Period ${period+1}`;
+            const lessons = timetable[currentWeek][day] || [];
+            const lesson = lessons[period] || null;
+            document.getElementById('lesson-subject').value = lesson ? lesson.subject || '' : '';
+            document.getElementById('lesson-room').value = lesson ? lesson.room || '' : '';
+            document.getElementById('lesson-teacher').value = lesson ? lesson.teacher || '' : '';
+            selectedColour = lesson ? lesson.colour || null : null;
+            renderColourGrid();
+            document.getElementById('lesson-modal').classList.remove('hidden');
+            document.getElementById('lesson-subject').focus();
+        }
+
+        function closeModal() { document.getElementById('lesson-modal').classList.add('hidden'); }
+
+        function saveLesson() {
+            const subject = document.getElementById('lesson-subject').value.trim();
+            if (!subject) { clearLesson(); return; }
+            const room = document.getElementById('lesson-room').value.trim();
+            const teacher = document.getElementById('lesson-teacher').value.trim();
+            if (!timetable[currentWeek][editingDay]) timetable[currentWeek][editingDay] = [];
+            timetable[currentWeek][editingDay][editingPeriod] = { subject, room, teacher, colour: selectedColour };
+            localStorage.setItem('study_hub_timetable', JSON.stringify(timetable));
+            closeModal();
+            renderTimetable();
+        }
+
+        function clearLesson() {
+            if (timetable[currentWeek][editingDay]) timetable[currentWeek][editingDay][editingPeriod] = null;
+            localStorage.setItem('study_hub_timetable', JSON.stringify(timetable));
+            closeModal();
+            renderTimetable();
+        }
+
+        function openSetWeekModal() {
+            const current = getEffectiveWeek();
+            const aBtn = document.getElementById('set-week-a');
+            const bBtn = document.getElementById('set-week-b');
+            aBtn.className = current === 'A' ? 'py-4 rounded-xl text-sm font-bold border-2 border-violet-500 bg-violet-500/10 text-violet-400 transition-all hover:scale-[1.02]' : 'py-4 rounded-xl text-sm font-bold border-2 border-white/[0.06] bg-white/[0.02] text-white/30 transition-all hover:scale-[1.02]';
+            bBtn.className = current === 'B' ? 'py-4 rounded-xl text-sm font-bold border-2 border-violet-500 bg-violet-500/10 text-violet-400 transition-all hover:scale-[1.02]' : 'py-4 rounded-xl text-sm font-bold border-2 border-white/[0.06] bg-white/[0.02] text-white/30 transition-all hover:scale-[1.02]';
+            document.getElementById('set-week-modal').classList.remove('hidden');
+        }
+
+        function closeSetWeekModal() {
+            document.getElementById('set-week-modal').classList.add('hidden');
+            const effective = getEffectiveWeek();
+            switchWeek(effective);
+        }
+
+        function setManualWeek(week) {
+            localStorage.setItem('study_hub_timetable_override', week);
+            const aBtn = document.getElementById('set-week-a');
+            const bBtn = document.getElementById('set-week-b');
+            aBtn.className = week === 'A' ? 'py-4 rounded-xl text-sm font-bold border-2 border-violet-500 bg-violet-500/10 text-violet-400 transition-all hover:scale-[1.02]' : 'py-4 rounded-xl text-sm font-bold border-2 border-white/[0.06] bg-white/[0.02] text-white/30 transition-all hover:scale-[1.02]';
+            bBtn.className = week === 'B' ? 'py-4 rounded-xl text-sm font-bold border-2 border-violet-500 bg-violet-500/10 text-violet-400 transition-all hover:scale-[1.02]' : 'py-4 rounded-xl text-sm font-bold border-2 border-white/[0.06] bg-white/[0.02] text-white/30 transition-all hover:scale-[1.02]';
+        }
+
+        function clearManualWeek() {
+            localStorage.removeItem('study_hub_timetable_override');
+            const aBtn = document.getElementById('set-week-a');
+            const bBtn = document.getElementById('set-week-b');
+            const auto = getAutoWeek();
+            aBtn.className = auto === 'A' ? 'py-4 rounded-xl text-sm font-bold border-2 border-violet-500 bg-violet-500/10 text-violet-400 transition-all hover:scale-[1.02]' : 'py-4 rounded-xl text-sm font-bold border-2 border-white/[0.06] bg-white/[0.02] text-white/30 transition-all hover:scale-[1.02]';
+            bBtn.className = auto === 'B' ? 'py-4 rounded-xl text-sm font-bold border-2 border-violet-500 bg-violet-500/10 text-violet-400 transition-all hover:scale-[1.02]' : 'py-4 rounded-xl text-sm font-bold border-2 border-white/[0.06] bg-white/[0.02] text-white/30 transition-all hover:scale-[1.02]';
+        }
+
+        switchWeek(getEffectiveWeek());
+        renderTimetable();
+        updateWeekIndicator();
+
+        function printTimetable() {
+            document.getElementById('print-week-label').textContent = `Week ${currentWeek}`;
+            document.getElementById('print-week-label').classList.remove('hidden');
+            document.getElementById('today-schedule')?.classList.add('hidden');
+            window.print();
+            setTimeout(() => {
+                document.getElementById('print-week-label').classList.add('hidden');
+            }, 500);
+        }
+    </script>
+</body>
+</html>

@@ -1,265 +1,183 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculator</title>
-    <link rel="stylesheet" type="text/css"
-        href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title>Calculator - Study Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { animation: { 'fade-up':'fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards' }, keyframes: { fadeUp:{ '0%':{opacity:'0',transform:'translateY(16px)'},'100%':{opacity:'1',transform:'translateY(0)'} } } } } }
+    </script>
+    <style>
+        * { scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        body { background: #08080c; overflow: hidden; }
+        .grad-card { background: linear-gradient(135deg, #111118 0%, #16162a 100%); border: 1px solid rgba(255,255,255,0.05); }
+        .dock { backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); }
+        .dock-btn { transition: all 0.2s ease; }
+        .dock-btn:hover { transform: translateY(-2px); }
+        .dock-btn:active { transform: scale(0.92); }
+        .calc-btn {
+            width: 56px; height: 48px; font-size: 15px; font-weight: 700;
+            border: none; outline: none; border-radius: 14px; cursor: pointer;
+            transition: all 0.15s ease; font-family: inherit;
+            background: #12121a; color: #a0a5bc;
+            box-shadow: 4px 4px 10px #0a0a10, -4px -4px 10px #1a1a28;
+        }
+        .calc-btn:hover { color: #fff; box-shadow: 2px 2px 6px #0a0a10, -2px -2px 6px #1a1a28; }
+        .calc-btn:active { box-shadow: inset 3px 3px 6px #0a0a10, inset -3px -3px 6px #1a1a28; }
+        .calc-btn.func { color: #818cf8; }
+        .calc-btn.func:hover { color: #a5b4fc; }
+        .calc-btn.op { color: #f59e0b; }
+        .calc-btn.op:hover { color: #fbbf24; }
+        .calc-btn.equals { background: #6366f1; color: #fff; box-shadow: 0 4px 15px rgba(99,102,241,0.3); }
+        .calc-btn.equals:hover { background: #818cf8; box-shadow: 0 4px 20px rgba(99,102,241,0.4); }
+        .calc-btn.equals:active { box-shadow: inset 3px 3px 6px #4f46e5, inset -3px -3px 65 #818cf8; }
+        .calc-btn.clear { background: #ef4444; color: #fff; }
+        .calc-btn.clear:hover { background: #f87171; }
+        .calc-btn.clear:active { box-shadow: inset 3px 3px 6px #dc2626, inset -3px -3px 6px #f87171; }
+        .calc-btn.backspace { background: #f97316; color: #fff; }
+        .calc-btn.backspace:hover { background: #fb923c; }
+        #calc-screen {
+            background: #0c0c14; color: #fff; border: 1px solid rgba(255,255,255,0.04);
+            box-shadow: inset 4px 4px 8px #060608, inset -4px -4px 8px #12121e;
+        }
+        @media (max-width: 640px) {
+            header { flex-direction: column !important; gap: 8px !important; }
+            .max-w-md { max-width: 100% !important; }
+            .calc-btn { width: 48px !important; height: 42px !important; font-size: 13px !important; border-radius: 12px !important; }
+            .calc-btn + .calc-btn { margin-left: 4px; }
+            .flex.gap-2\.5 { gap: 6px !important; }
+            #calc-screen { font-size: 24px !important; height: 52px !important; }
+            .bg-\[\#12121a\] { padding: 12px !important; gap: 12px !important; }
+            @media (max-width: 380px) {
+                .dock-btn { width: 34px; height: 34px; }
+            }
+        }
+    </style>
 </head>
-<style>
-    body {
-        padding: 0;
-        margin: 0;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        min-height: 100vh;
-        user-select: none;
-        background: #1a1c23;
-        position: relative;
-    }
+<body class="bg-[#08080c] text-white h-screen w-screen flex flex-col font-sans select-none">
+    <div class="flex-1 flex flex-col items-center justify-center p-4 pb-20 overflow-hidden">
+        <div class="w-full max-w-md mx-auto flex flex-col gap-3 animate-fade-up">
 
-    .back-btn {
-        position: absolute;
-        top: 20px;
-        left: 20px;
-        padding: 8px 16px;
-        background: #1a1c23;
-        color: #a0a5bc;
-        border: none;
-        border-radius: 6px;
-        font-size: 14px;
-        cursor: pointer;
-        text-decoration: none;
-        box-shadow: 5px 5px 8px #111317,
-            -5px -5px 8px #23252f;
-        transition: .1s;
-    }
+            <!-- Header -->
+            <header class="grad-card rounded-2xl p-3.5 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <a href="index.html" class="bg-white/[0.06] hover:bg-white/10 px-3 py-2 rounded-xl text-xs font-bold transition"><i class="fas fa-arrow-left text-[10px] mr-1"></i> Home</a>
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20"><i class="fas fa-calculator text-white text-sm"></i></div>
+                    <h2 class="text-base font-black">Calculator</h2>
+                </div>
+            </header>
 
-    .back-btn:hover {
-        color: #ffffff;
-        box-shadow: inset 3px 3px 5px #111317,
-            inset -3px -3px 5px #23252f;
-    }
+            <!-- Calculator Body -->
+            <div class="bg-[#12121a] border border-white/[0.04] rounded-2xl p-8 flex flex-col items-center gap-5">
 
-    .container {
-        margin-left: 1.8em;
-        padding: 20px;
-        border-radius: 12px;
-        background: #1a1c23;
-        box-shadow: 13px 13px 20px #111317,
-            -13px -13px 20px #23252f;
-    }
+                <!-- Screen -->
+                <input id="calc-screen" type="text" placeholder="0" readonly
+                    class="w-full h-16 text-right text-3xl font-black px-4 py-3 rounded-xl text-white focus:outline-none">
 
-    .content {
-        width: 100%;
-        margin-top: 1.7em;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex-direction: column;
-    }
-
-    .row button {
-        width: 60px;
-        height: 30px;
-        font-size: 16px;
-        border: none;
-        outline: none;
-        margin: 5px;
-        border-radius: 6px;
-        transition: .1s;
-        background: #1a1c23;
-        color: #a0a5bc;
-        box-shadow: 5px 5px 8px #111317,
-            -5px -5px 8px #23252f;
-    }
-
-    .row button:hover {
-        color: #ffffff;
-        box-shadow: inset 3px 3px 5px #111317,
-            inset -3px -3px 5px #23252f;
-    }
-
-    .display #screen {
-        margin-bottom: .5em;
-        width: auto;
-        height: 70px;
-        font-size: 35px;
-        outline: none;
-        border: none;
-        text-align: right;
-        padding-right: .5em;
-        background: #1a1c23;
-        color: #ffffff;
-        border-radius: 8px;
-        box-shadow: inset 8px 8px 8px #111317,
-            inset -8px -8px 8px #23252f;
-    }
-
-    #eval {
-        background: #0099ff;
-        color: #fff;
-        box-shadow: 5px 5px 8px #111317,
-            -5px -5px 8px #23252f;
-    }
-
-    #eval:hover {
-        background: #0088ee;
-        box-shadow: inset 3px 3px 5px #0066bb,
-            inset -3px -3px 5px #00aaff;
-    }
-
-    #ac {
-        background: #28a745;
-        color: #fff;
-    }
-
-    #ac:hover {
-        background: #218838;
-        box-shadow: inset 3px 3px 5px #1e7e34,
-            inset -3px -3px 5px #28a745;
-    }
-
-    #ce {
-        background: #e83e8c;
-        color: #fff;
-    }
-
-    #ce:hover {
-        background: #d91a72;
-        box-shadow: inset 3px 3px 5px #b0135b,
-            inset -3px -3px 5px #e83e8c;
-    }
-</style>
-
-<body>
-
-    <a href="index.html" class="back-btn"><i class="fa fa-arrow-left"></i> Back</a>
-
-    <div class="container">
-        <div class="display">
-            <input id="screen" type="text" placeholder="0">
-        </div>
-
-        <div class="btns">
-            <div class="row">
-                <button id="ce" onclick="backspc()">CE</button>
-                <button onclick="fact()">x!</button>
-                <button class="btn">(</button>
-                <button class="btn">)</button>
-                <button class="btn">%</button>
-                <button id="ac" onclick="screen.value=''">AC</button>
-            </div>
-
-            <div class="row">
-                <button onclick="sin()">sin</button>
-                <button onclick="pi()">π</button>
-                <button class="btn">7</button>
-                <button class="btn">8</button>
-                <button class="btn">9</button>
-                <button class="btn">÷</button>
-            </div>
-
-            <div class="row">
-                <button onclick="cos()">cos</button>
-                <button onclick="log()">log</button>
-                <button class="btn">4</button>
-                <button class="btn">5</button>
-                <button class="btn">6</button>
-                <button class="btn">×</button>
-            </div>
-
-            <div class="row">
-                <button onclick="tan()">tan</button>
-                <button onclick="sqrt()">√</button>
-                <button class="btn">1</button>
-                <button class="btn">2</button>
-                <button class="btn">3</button>
-                <button class="btn">-</button>
-            </div>
-
-            <div class="row">
-                <button onclick="e()">e</button>
-                <button onclick="pow()">x <span style="position: relative; bottom: .4em; right: .1em;">y</span>
-                </button>
-                <button class="btn">0</button>
-                <button class="btn">.</button>
-                <button id="eval" onclick="screen.value=eval(screen.value)">=</button>
-                <button class="btn">+</button>
+                <!-- Button Grid -->
+                <div class="flex flex-col gap-2.5">
+                    <div class="flex gap-2.5">
+                        <button class="calc-btn backspace" onclick="backspc()">CE</button>
+                        <button class="calc-btn func" onclick="fact()">x!</button>
+                        <button class="calc-btn" onclick="insert('(')">(</button>
+                        <button class="calc-btn" onclick="insert(')')">)</button>
+                        <button class="calc-btn" onclick="insert('%')">%</button>
+                        <button class="calc-btn clear" onclick="clearScreen()">AC</button>
+                    </div>
+                    <div class="flex gap-2.5">
+                        <button class="calc-btn func" onclick="sin()">sin</button>
+                        <button class="calc-btn func" onclick="pi()">&#960;</button>
+                        <button class="calc-btn" onclick="insert('7')">7</button>
+                        <button class="calc-btn" onclick="insert('8')">8</button>
+                        <button class="calc-btn" onclick="insert('9')">9</button>
+                        <button class="calc-btn op" onclick="insert('/')">&#247;</button>
+                    </div>
+                    <div class="flex gap-2.5">
+                        <button class="calc-btn func" onclick="cos()">cos</button>
+                        <button class="calc-btn func" onclick="log()">log</button>
+                        <button class="calc-btn" onclick="insert('4')">4</button>
+                        <button class="calc-btn" onclick="insert('5')">5</button>
+                        <button class="calc-btn" onclick="insert('6')">6</button>
+                        <button class="calc-btn op" onclick="insert('*')">&#215;</button>
+                    </div>
+                    <div class="flex gap-2.5">
+                        <button class="calc-btn func" onclick="tan()">tan</button>
+                        <button class="calc-btn func" onclick="sqrt()">&#8730;</button>
+                        <button class="calc-btn" onclick="insert('1')">1</button>
+                        <button class="calc-btn" onclick="insert('2')">2</button>
+                        <button class="calc-btn" onclick="insert('3')">3</button>
+                        <button class="calc-btn op" onclick="insert('-')">-</button>
+                    </div>
+                    <div class="flex gap-2.5">
+                        <button class="calc-btn func" onclick="e()">e</button>
+                        <button class="calc-btn func" onclick="pow()">x<sup class="text-[10px]">y</sup></button>
+                        <button class="calc-btn" onclick="insert('0')">0</button>
+                        <button class="calc-btn" onclick="insert('.')">.</button>
+                        <button class="calc-btn equals" onclick="calculate()">=</button>
+                        <button class="calc-btn op" onclick="insert('+')">+</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</body>
-<script>
-    var screen = document.querySelector('#screen');
-    var btn = document.querySelectorAll('.btn');
 
-    for (item of btn) {
-        item.addEventListener('click', (e) => {
-            btntext = e.target.innerText;
+    <!-- Quick Access Dock -->
+    <div id="main-dock" style="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;">
+        <nav class="dock flex items-center gap-1 bg-[#111118]/90 border border-white/[0.06] rounded-full px-2 py-1.5 shadow-2xl shadow-black/50">
+            <a href="index.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-house text-xs"></i></a>
+            <a href="timetable.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-table-cells text-xs"></i></a>
+            <a href="homework.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-book-open text-xs"></i></a>
+            <a href="grades.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-chart-simple text-xs"></i></a>
+            <a href="calendar-school.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-calendar-days text-xs"></i></a>
+            <a href="subjects.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-flask text-xs"></i></a>
+            <a href="python.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fab fa-python text-xs"></i></a>
+            <a href="calculator.html" class="dock-btn w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/80"><i class="fas fa-calculator text-xs"></i></a>
+            <a href="timer.html" class="dock-btn w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:bg-white/10 hover:text-white/70"><i class="fas fa-stopwatch text-xs"></i></a>
+        </nav>
+    </div>
 
-            if (btntext == '×') {
-                btntext = '*';
+    <script>
+        const screen = document.getElementById('calc-screen');
+
+        function insert(val) { screen.value += val; }
+
+        function clearScreen() { screen.value = ''; }
+
+        function backspc() { screen.value = screen.value.slice(0, -1); }
+
+        function calculate() {
+            try {
+                const result = Function('"use strict"; return (' + screen.value + ')')();
+                screen.value = isFinite(result) ? result : 'Error';
+            } catch (e) {
+                screen.value = 'Error';
             }
-
-            if (btntext == '÷') {
-                btntext = '/';
-            }
-            screen.value += btntext;
-        });
-    }
-
-    function sin() {
-        screen.value = Math.sin(screen.value);
-    }
-
-    function cos() {
-        screen.value = Math.cos(screen.value);
-    }
-
-    function tan() {
-        screen.value = Math.tan(screen.value);
-    }
-
-    function pow() {
-        screen.value = Math.pow(screen.value, 2);
-    }
-
-    function sqrt() {
-        screen.value = Math.sqrt(screen.value, 2);
-    }
-
-    function log() {
-        screen.value = Math.log(screen.value);
-    }
-
-    function pi() {
-        screen.value = 3.14159265359;
-    }
-
-    function e() {
-        screen.value = 2.71828182846;
-    }
-
-    function fact() {
-        var i, num, f;
-        f = 1
-        num = screen.value;
-        for (i = 1; i <= num; i++) {
-            f = f * i;
         }
 
-        i = i - 1;
+        function sin() { screen.value = Math.sin(parseFloat(screen.value)); }
+        function cos() { screen.value = Math.cos(parseFloat(screen.value)); }
+        function tan() { screen.value = Math.tan(parseFloat(screen.value)); }
+        function sqrt() { screen.value = Math.sqrt(parseFloat(screen.value)); }
+        function log() { screen.value = Math.log(parseFloat(screen.value)); }
+        function pi() { screen.value = 3.14159265359; }
+        function e() { screen.value = 2.71828182846; }
+        function pow() { screen.value = Math.pow(parseFloat(screen.value), 2); }
 
-        screen.value = f;
-    }
+        function fact() {
+            const num = parseInt(screen.value);
+            if (num < 0) { screen.value = 'Error'; return; }
+            let f = 1;
+            for (let i = 1; i <= num; i++) f *= i;
+            screen.value = f;
+        }
 
-    function backspc() {
-        screen.value = screen.value.substr(0, screen.value.length - 1);
-    }
-</script>
-
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); calculate(); }
+            if (e.key === 'Escape') { clearScreen(); }
+            if (e.key === 'Backspace') { backspc(); }
+        });
+    </script>
+</body>
 </html>
