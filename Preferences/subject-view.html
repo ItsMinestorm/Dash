@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subject Workspace - Study Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .cork-board {
+            background-color: #bc8a54;
+            background-image: radial-gradient(#a3723f 15%, transparent 16%), radial-gradient(#8e5e30 15%, transparent 16%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+        }
+        /* Clean Textbook Page without lines, expands infinitely */
+        .textbook-page {
+            background-color: #fdfbf7;
+            color: #2c241d;
+            min-height: 100%;
+            position: relative;
+        }
+        .textbook-page h1, .textbook-page h2 {
+            font-weight: 900;
+            margin-top: 16px;
+            margin-bottom: 8px;
+        }
+        .textbook-page h1 { font-size: 1.8rem; }
+        .textbook-page h2 { font-size: 1.3rem; }
+        
+        /* Movable & Resizable Images */
+        .resizable-image-container {
+            position: absolute;
+            display: inline-block;
+            cursor: move;
+            border: 2px dashed transparent;
+            resize: both;
+            overflow: hidden;
+            max-width: 100%;
+            min-width: 100px;
+            min-height: 100px;
+        }
+        .resizable-image-container:hover {
+            border-color: #000;
+        }
+        .resizable-image-container img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            pointer-events: none;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body class="bg-black text-white h-screen w-screen flex flex-col overflow-hidden font-sans select-none">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white text-black px-6 py-3 flex justify-between items-center shadow-md z-20">
+        <div class="flex items-center gap-4">
+            <a href="subjects.html" class="bg-black text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-gray-800 transition">← Back to Subjects</a>
+            <h1 id="subject-title" class="text-xl font-black">Subject Workspace</h1>
+        </div>
+        <div class="flex gap-2 items-center">
+            <button onclick="switchTab('corkboard')" id="tab-corkboard-btn" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-black text-white transition">📌 Corkboard</button>
+            <button onclick="switchTab('textbook')" id="tab-textbook-btn" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-gray-200 text-black hover:bg-gray-300 transition">📚 Textbook</button>
+            <button onclick="switchTab('flashcards')" id="tab-flashcards-btn" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-gray-200 text-black hover:bg-gray-300 transition">🗂️ Flashcards</button>
+        </div>
+    </header>
+
+    <!-- TAB 1: CORKBOARD -->
+    <div id="view-corkboard" class="flex-grow cork-board relative overflow-hidden p-6">
+        <div class="absolute top-4 left-4 z-10 flex gap-2">
+            <button onclick="addPostIt()" class="bg-yellow-300 text-black border border-yellow-500 px-4 py-2 rounded-lg text-xs font-bold shadow-lg hover:bg-yellow-400 transition">+ Add Post-it Note</button>
+        </div>
+        <div id="postits-container" class="w-full h-full relative"></div>
+    </div>
+
+    <!-- TAB 2: TEXTBOOK -->
+    <div id="view-textbook" class="flex-grow bg-neutral-900 relative overflow-hidden hidden flex flex-col p-6">
+        <div class="w-full h-full flex flex-col bg-neutral-950 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden">
+            <!-- Toolbar -->
+            <div class="bg-neutral-900 px-4 py-3 border-b border-neutral-800 flex justify-between items-center z-10">
+                <div class="flex gap-1 items-center flex-wrap">
+                    <button onclick="formatText('bold')" class="bg-neutral-800 hover:bg-neutral-700 text-white font-bold px-3 py-1 rounded text-xs border border-neutral-700">Bold</button>
+                    <button onclick="formatText('italic')" class="bg-neutral-800 hover:bg-neutral-700 text-white italic px-3 py-1 rounded text-xs border border-neutral-700">Italic</button>
+                    <button onclick="formatText('underline')" class="bg-neutral-800 hover:bg-neutral-700 text-white underline px-3 py-1 rounded text-xs border border-neutral-700">Underline</button>
+                    <div class="h-4 w-px bg-neutral-700 mx-2"></div>
+                    <button onclick="formatHeading()" class="bg-neutral-800 hover:bg-neutral-700 text-white font-bold px-3 py-1 rounded text-xs border border-neutral-700">Heading</button>
+                    <div class="h-4 w-px bg-neutral-700 mx-2"></div>
+                    <label class="bg-neutral-800 hover:bg-neutral-700 text-white px-3 py-1 rounded text-xs border border-neutral-700 cursor-pointer flex items-center gap-1">
+                        🖼️ Insert Image <input type="file" accept="image/*" class="hidden" onchange="insertImage(event)">
+                    </label>
+                </div>
+                <span id="save-status" class="text-xs text-neutral-400 font-medium">Saved</span>
+            </div>
+
+            <!-- Workspace Layout -->
+            <div class="flex-grow flex overflow-hidden">
+                <!-- Table of Contents Sidebar -->
+                <div class="w-64 bg-neutral-900/80 border-r border-neutral-800 p-4 flex flex-col gap-2 overflow-y-auto">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-neutral-400 border-b border-neutral-800 pb-2">Table of Contents</h3>
+                    <div id="toc-container" class="flex flex-col gap-1 mt-1">
+                        <span class="text-xs text-neutral-500 italic">Add headings to populate index</span>
+                    </div>
+                </div>
+
+                <!-- Page Writing Area (Expands freely) -->
+                <div class="flex-grow overflow-y-auto p-12 flex justify-center bg-neutral-900 relative">
+                    <div id="textbook-container" class="w-full max-w-3xl relative">
+                        <div id="textbook-content" contenteditable="true" class="textbook-page w-full p-12 shadow-2xl rounded border border-amber-900/20 focus:outline-none font-serif text-base" placeholder="Start writing your textbook notes here..."></div>
+                        <div id="images-layer" class="absolute inset-0 pointer-events-none"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: FLASHCARDS -->
+    <div id="view-flashcards" class="flex-grow bg-neutral-950 relative overflow-hidden hidden flex flex-col justify-center items-center p-6">
+        <div class="w-full max-w-xl flex flex-col gap-6 items-center">
+            <div class="w-full bg-neutral-900 border border-neutral-800 p-4 rounded-xl flex flex-col gap-2 shadow-xl">
+                <h3 class="text-sm font-bold text-white">Create New Flashcard</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="fc-question" placeholder="Question / Term" class="bg-neutral-800 border border-neutral-700 text-white p-2 rounded text-xs">
+                    <input type="text" id="fc-answer" placeholder="Answer / Definition" class="bg-neutral-800 border border-neutral-700 text-white p-2 rounded text-xs">
+                </div>
+                <button onclick="saveFlashcard()" class="bg-white text-black py-2 rounded text-xs font-bold hover:bg-gray-200 mt-1">Add Flashcard</button>
+            </div>
+
+            <div id="flashcard-display" class="w-full h-56 bg-neutral-900 border border-neutral-800 rounded-2xl flex flex-col justify-between p-6 shadow-2xl cursor-pointer transition transform hover:scale-[1.01]" onclick="flipCard()">
+                <div class="flex justify-between items-center text-xs text-neutral-500">
+                    <span id="fc-counter">Card 0 of 0</span>
+                    <span class="bg-neutral-800 text-neutral-300 px-2 py-1 rounded text-[10px]">Click card to flip</span>
+                </div>
+                <div class="flex-grow flex items-center justify-center text-center">
+                    <p id="fc-text" class="text-lg font-bold text-white">No flashcards added yet!</p>
+                </div>
+                <div class="flex justify-between items-center">
+                    <button onclick="event.stopPropagation(); prevCard()" class="px-4 py-1.5 bg-neutral-800 text-white rounded text-xs font-bold hover:bg-neutral-700">← Prev</button>
+                    <button onclick="event.stopPropagation(); deleteCurrentCard()" class="text-xs text-red-500 hover:text-red-400 font-bold">Delete Card</button>
+                    <button onclick="event.stopPropagation(); nextCard()" class="px-4 py-1.5 bg-neutral-800 text-white rounded text-xs font-bold hover:bg-neutral-700">Next →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Engine -->
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const subject = urlParams.get('subject') || 'General';
+        const decodedSubject = decodeURIComponent(subject);
+        document.getElementById('subject-title').innerText = decodedSubject;
+
+        const storageKey = `study_hub_workspace_${subject}`;
+        let data = JSON.parse(localStorage.getItem(storageKey)) || { 
+            postits: [], 
+            textbookHtml: '', 
+            images: [],
+            flashcards: [] 
+        };
+
+        function saveData() {
+            data.textbookHtml = document.getElementById('textbook-content').innerHTML;
+            localStorage.setItem(storageKey, JSON.stringify(data));
+        }
+
+        function switchTab(tab) {
+            document.getElementById('view-corkboard').classList.add('hidden');
+            document.getElementById('view-textbook').classList.add('hidden');
+            document.getElementById('view-flashcards').classList.add('hidden');
+
+            document.getElementById('tab-corkboard-btn').className = "px-4 py-1.5 rounded-lg text-xs font-bold bg-gray-200 text-black hover:bg-gray-300 transition";
+            document.getElementById('tab-textbook-btn').className = "px-4 py-1.5 rounded-lg text-xs font-bold bg-gray-200 text-black hover:bg-gray-300 transition";
+            document.getElementById('tab-flashcards-btn').className = "px-4 py-1.5 rounded-lg text-xs font-bold bg-gray-200 text-black hover:bg-gray-300 transition";
+
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}-btn`).className = "px-4 py-1.5 rounded-lg text-xs font-bold bg-black text-white transition";
+
+            if (tab === 'textbook') {
+                document.getElementById('textbook-content').innerHTML = data.textbookHtml || '';
+                renderImages();
+                updateTableOfContents();
+            }
+            if (tab === 'flashcards') renderFlashcards();
+        }
+
+        // --- CORKBOARD ---
+        function addPostIt(text = "New Note", x = 50, y = 50) {
+            data.postits.push({ id: 'p_' + Date.now(), text, x, y });
+            saveData();
+            renderPostIts();
+        }
+
+        function renderPostIts() {
+            const container = document.getElementById('postits-container');
+            container.innerHTML = '';
+
+            data.postits.forEach((p) => {
+                const note = document.createElement('div');
+                note.className = "absolute bg-yellow-200 text-black p-3 rounded shadow-xl w-48 h-48 flex flex-col justify-between cursor-move border border-yellow-300";
+                note.style.left = `${p.x}px`;
+                note.style.top = `${p.y}px`;
+
+                note.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-yellow-300 pb-1">
+                        <span class="text-[10px] font-bold text-yellow-800 uppercase">Post-it</span>
+                        <button onclick="deletePostIt('${p.id}')" class="text-xs text-red-600 font-bold hover:bg-yellow-300 px-1 rounded">×</button>
+                    </div>
+                    <textarea class="w-full flex-grow bg-transparent resize-none text-xs focus:outline-none text-black mt-1" oninput="updatePostItText('${p.id}', this.value)">${p.text}</textarea>
+                `;
+
+                let isDragging = false;
+                let startX, startY;
+
+                note.onmousedown = (e) => {
+                    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON') return;
+                    isDragging = true;
+                    startX = e.clientX - p.x;
+                    startY = e.clientY - p.y;
+                    note.style.zIndex = 1000;
+                };
+
+                window.onmousemove = (e) => {
+                    if (!isDragging) return;
+                    p.x = e.clientX - startX;
+                    p.y = e.clientY - startY;
+                    note.style.left = `${p.x}px`;
+                    note.style.top = `${p.y}px`;
+                };
+
+                window.onmouseup = () => {
+                    if (isDragging) { isDragging = false; saveData(); }
+                };
+
+                container.appendChild(note);
+            });
+        }
+
+        function updatePostItText(id, text) {
+            const item = data.postits.find(p => p.id === id);
+            if (item) { item.text = text; saveData(); }
+        }
+
+        function deletePostIt(id) {
+            data.postits = data.postits.filter(p => p.id !== id);
+            saveData();
+            renderPostIts();
+        }
+
+        // --- TEXTBOOK ---
+        const textbookArea = document.getElementById('textbook-content');
+        const saveStatus = document.getElementById('save-status');
+
+        function formatText(command) {
+            document.execCommand(command, false, null);
+            textbookArea.focus();
+            triggerTextbookSave();
+        }
+
+        function formatHeading() {
+            document.execCommand('formatBlock', false, '<h2>');
+            textbookArea.focus();
+            triggerTextbookSave();
+        }
+
+        function insertImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imgObj = {
+                    id: 'img_' + Date.now(),
+                    src: e.target.result,
+                    x: 50,
+                    y: 50,
+                    width: 250,
+                    height: 200
+                };
+                if (!data.images) data.images = [];
+                data.images.push(imgObj);
+                saveData();
+                renderImages();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function renderImages() {
+            const layer = document.getElementById('images-layer');
+            layer.innerHTML = '';
+            if (!data.images) data.images = [];
+
+            data.images.forEach(img => {
+                const div = document.createElement('div');
+                div.className = "resizable-image-container pointer-events-auto shadow-2xl rounded";
+                div.style.left = `${img.x}px`;
+                div.style.top = `${img.y}px`;
+                div.style.width = `${img.width}px`;
+                div.style.height = `${img.height}px`;
+
+                div.innerHTML = `
+                    <button onclick="deleteImage('${img.id}')" class="absolute top-1 right-1 bg-black/70 text-white hover:bg-red-600 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold z-20">×</button>
+                    <img src="${img.src}" />
+                `;
+
+                let isDragging = false;
+                let startX, startY;
+
+                div.onmousedown = (e) => {
+                    if (e.target.tagName === 'BUTTON' || e.target.classList.contains('resizer')) return;
+                    isDragging = true;
+                    startX = e.clientX - img.x;
+                    startY = e.clientY - img.y;
+                    div.style.zIndex = 1000;
+                };
+
+                window.onmousemove = (e) => {
+                    if (!isDragging) return;
+                    img.x = Math.max(0, e.clientX - startX);
+                    img.y = Math.max(0, e.clientY - startY);
+                    div.style.left = `${img.x}px`;
+                    div.style.top = `${img.y}px`;
+                };
+
+                window.onmouseup = () => {
+                    if (isDragging) {
+                        isDragging = false;
+                        div.style.zIndex = 1;
+                        // Capture size changes from CSS resize
+                        img.width = parseInt(div.style.width);
+                        img.height = parseInt(div.style.height);
+                        saveData();
+                    }
+                };
+
+                layer.appendChild(div);
+            });
+        }
+
+        function deleteImage(id) {
+            data.images = data.images.filter(img => img.id !== id);
+            saveData();
+            renderImages();
+        }
+
+        function updateTableOfContents() {
+            const tocContainer = document.getElementById('toc-container');
+            const headings = textbookArea.querySelectorAll('h1, h2');
+            
+            if (headings.length === 0) {
+                tocContainer.innerHTML = `<span class="text-xs text-neutral-500 italic">No headings yet</span>`;
+                return;
+            }
+
+            tocContainer.innerHTML = '';
+            headings.forEach((heading, index) => {
+                if (!heading.id) heading.id = `heading_${index}`;
+                const btn = document.createElement('button');
+                btn.className = "text-left text-xs truncate py-1 px-2 rounded hover:bg-neutral-800 transition font-bold text-white";
+                btn.innerText = heading.innerText || 'Untitled Heading';
+                btn.onclick = () => {
+                    heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                };
+                tocContainer.appendChild(btn);
+            });
+        }
+
+        function triggerTextbookSave() {
+            updateTableOfContents();
+            saveData();
+            saveStatus.innerText = "Saving...";
+            setTimeout(() => { saveStatus.innerText = "Saved"; }, 500);
+        }
+
+        textbookArea.addEventListener('input', triggerTextbookSave);
+
+        // --- FLASHCARDS ---
+        let currentCardIndex = 0;
+        let showingAnswer = false;
+
+        function saveFlashcard() {
+            const q = document.getElementById('fc-question').value.trim();
+            const a = document.getElementById('fc-answer').value.trim();
+            if (!q || !a) return;
+
+            data.flashcards.push({ id: 'fc_' + Date.now(), question: q, answer: a });
+            document.getElementById('fc-question').value = '';
+            document.getElementById('fc-answer').value = '';
+            saveData();
+            renderFlashcards();
+        }
+
+        function renderFlashcards() {
+            const fcText = document.getElementById('fc-text');
+            const fcCounter = document.getElementById('fc-counter');
+
+            if (data.flashcards.length === 0) {
+                fcCounter.innerText = "Card 0 of 0";
+                fcText.innerText = "No flashcards added yet!";
+                return;
+            }
+
+            if (currentCardIndex >= data.flashcards.length) currentCardIndex = 0;
+            const card = data.flashcards[currentCardIndex];
+
+            fcCounter.innerText = `Card ${currentCardIndex + 1} of ${data.flashcards.length}`;
+            fcText.innerText = showingAnswer ? `Answer: ${card.answer}` : `Question: ${card.question}`;
+            fcText.className = showingAnswer ? "text-lg font-bold text-green-400" : "text-lg font-bold text-white";
+        }
+
+        function flipCard() {
+            if (data.flashcards.length === 0) return;
+            showingAnswer = !showingAnswer;
+            renderFlashcards();
+        }
+
+        function nextCard() {
+            if (data.flashcards.length === 0) return;
+            showingAnswer = false;
+            currentCardIndex = (currentCardIndex + 1) % data.flashcards.length;
+            renderFlashcards();
+        }
+
+        function prevCard() {
+            if (data.flashcards.length === 0) return;
+            showingAnswer = false;
+            currentCardIndex = (currentCardIndex - 1 + data.flashcards.length) % data.flashcards.length;
+            renderFlashcards();
+        }
+
+        function deleteCurrentCard() {
+            if (data.flashcards.length === 0) return;
+            data.flashcards.splice(currentCardIndex, 1);
+            showingAnswer = false;
+            saveData();
+            renderFlashcards();
+        }
+
+        renderPostIts();
+    </script>
+</body>
+</html>

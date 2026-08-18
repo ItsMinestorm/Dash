@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Hub - Home</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-black text-white h-screen w-screen flex flex-col justify-center items-center p-4 font-sans select-none">
+
+    <div class="w-full max-w-6xl mx-auto flex flex-col gap-4">
+        
+        <!-- Top Header & Countdown Grid -->
+        <header class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Title Card -->
+            <div class="md:col-span-2 bg-white text-black rounded-xl p-4 flex flex-col justify-center shadow-lg">
+                <h1 class="text-xl font-bold tracking-tight">Home</h1>
+                <p class="text-gray-600 text-xs">Welcome back to your central study dashboard</p>
+            </div>
+
+            <!-- Exam Countdown Card -->
+            <div class="bg-white text-black rounded-xl p-4 flex flex-col justify-center items-center shadow-lg">
+                <span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Days til 1st exam</span>
+                <span id="countdown-timer" class="text-2xl font-black mt-0.5">...</span>
+            </div>
+        </header>
+
+        <!-- Main Navigation Grid -->
+        <main class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            
+            <!-- Row 1 -->
+            <a href="calendar-school.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Calendar School</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Term dates, exams & milestones</p>
+                </div>
+            </a>
+
+            <a href="timetable.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Timetable</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Weekly lesson schedule</p>
+                </div>
+            </a>
+
+            <a href="homework.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Homework</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Assignments & task tracker</p>
+                </div>
+            </a>
+
+            <a href="subjects.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Subjects</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Revision notes & resources</p>
+                </div>
+            </a>
+
+            <!-- Row 2 -->
+            <a href="calendar-personal.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Calendar Personal</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Personal events & plans</p>
+                </div>
+            </a>
+
+            <a href="python.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Python</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Scripts & programming snippets</p>
+                </div>
+            </a>
+
+            <a href="calculator.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Calculator</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Quick calculations & tools</p>
+                </div>
+            </a>
+
+            <a href="admin.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Admin</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Settings & system config</p>
+                </div>
+            </a>
+
+        </main>
+
+    </div>
+
+    <!-- Countdown Script -->
+    <script>
+        function updateCountdown() {
+            // Target date: May 10, 2027
+            const examDate = new Date('2027-05-10T00:00:00');
+            const now = new Date();
+            const diff = examDate - now;
+
+            const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+
+            document.getElementById('countdown-timer').innerText = days >= 0 ? days : 0;
+        }
+
+        updateCountdown();
+        setInterval(updateCountdown, 60000);
+    </script>
+</body>
+</html>

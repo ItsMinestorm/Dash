@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Homework Tracker - Study Hub</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-black text-white h-screen w-screen flex flex-col justify-center items-center p-4 font-sans select-none">
+
+    <div class="w-full max-w-6xl mx-auto flex flex-col gap-4">
+        
+        <!-- Top Navigation / Header -->
+        <header class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+            <!-- Back to Home Button -->
+            <a href="index.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-center items-center shadow-lg hover:bg-gray-100 transition transform hover:scale-[1.02]">
+                <h1 class="text-lg font-bold tracking-wide">← Home</h1>
+                <p class="text-gray-600 text-[10px]">Return to dashboard</p>
+            </a>
+
+            <!-- Title & Summary -->
+            <div class="md:col-span-2 bg-white text-black rounded-xl p-4 flex justify-between items-center shadow-lg">
+                <div>
+                    <h2 class="text-xl font-bold">Homework & Assignments</h2>
+                    <p class="text-gray-600 text-xs">Track tasks, completion, submission, and notes</p>
+                </div>
+                <button onclick="openModal()" class="bg-black text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-gray-800 transition">+ Add Task</button>
+            </div>
+        </header>
+
+        <!-- Main Task List Area -->
+        <main class="bg-white text-black rounded-xl p-5 shadow-lg flex flex-col h-[420px]">
+            <div class="font-bold text-xs text-gray-500 pb-2 border-b flex justify-between items-center px-2">
+                <span>Task & Subject (Click to view notes)</span>
+                <div class="flex gap-6 text-[10px] font-bold">
+                    <span class="w-12 text-center">Done</span>
+                    <span class="w-16 text-center">Submitted</span>
+                    <span class="w-10 text-right">Actions</span>
+                </div>
+            </div>
+            <!-- Tasks List (Injected via JS) -->
+            <div id="task-list" class="flex-grow overflow-y-auto divide-y divide-gray-100 pr-1"></div>
+        </main>
+
+    </div>
+
+    <!-- Add Task Modal -->
+    <div id="task-modal" class="fixed inset-0 bg-black/70 flex justify-center items-center hidden z-50">
+        <div class="bg-white text-black p-6 rounded-xl w-96 shadow-2xl flex flex-col gap-3">
+            <h3 class="font-bold text-lg border-b pb-1">New Assignment</h3>
+            
+            <input type="text" id="task-title" placeholder="Task name (e.g. Physics past paper)" class="border p-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-black">
+            
+            <input type="text" id="task-subject" placeholder="Subject (e.g. Science)" class="border p-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-black">
+            
+            <input type="date" id="task-date" class="border p-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-black">
+
+            <textarea id="task-notes" placeholder="Notes & details (optional)..." class="border p-2 rounded-lg text-xs h-20 resize-none focus:outline-none focus:ring-2 focus:ring-black"></textarea>
+
+            <div class="flex justify-end gap-2 mt-2">
+                <button onclick="closeModal()" class="px-4 py-2 bg-gray-200 text-black rounded-lg text-xs font-bold hover:bg-gray-300">Cancel</button>
+                <button onclick="saveTask()" class="px-4 py-2 bg-black text-white rounded-lg text-xs font-bold hover:bg-gray-800">Save Task</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Manager Script -->
+    <script>
+        let tasks = JSON.parse(localStorage.getItem('study_hub_homework')) || [];
+
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            list.innerHTML = '';
+
+            if (tasks.length === 0) {
+                list.innerHTML = `<div class="flex items-center justify-center h-full text-gray-400 text-sm">No homework tasks added yet. Click "+ Add Task" to get started!</div>`;
+                return;
+            }
+
+            tasks.forEach((task, index) => {
+                const notesSection = task.notes ? `<p class="text-xs text-gray-600 mt-2 bg-gray-100 p-2 rounded border">${task.notes}</p>` : '';
+                
+                list.innerHTML += `
+                    <div class="py-3 px-2 hover:bg-gray-50 rounded-lg transition cursor-pointer" onclick="toggleExpand(${index})">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3 flex-grow">
+                                <div>
+                                    <p class="text-sm font-bold ${task.done ? 'line-through text-gray-400' : 'text-black'}">${task.title}</p>
+                                    <div class="flex gap-2 text-[10px] text-gray-500 mt-0.5">
+                                        <span class="bg-gray-200 px-1.5 py-0.5 rounded font-semibold">${task.subject || 'General'}</span>
+                                        <span>Due: ${task.date || 'No date'}</span>
+                                        ${task.notes ? '<span class="text-blue-600 font-semibold">• Has Notes</span>' : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center gap-6 shrink-0">
+                                <div class="w-12 flex justify-center">
+                                    <input type="checkbox" ${task.done ? 'checked' : ''} onclick="event.stopPropagation(); toggleStatus(${index}, 'done')" class="w-4 h-4 accent-black cursor-pointer" title="Mark as Done">
+                                </div>
+                                <div class="w-16 flex justify-center">
+                                    <input type="checkbox" ${task.submitted ? 'checked' : ''} onclick="event.stopPropagation(); toggleStatus(${index}, 'submitted')" class="w-4 h-4 accent-black cursor-pointer" title="Mark as Submitted">
+                                </div>
+                                <div class="w-10 flex justify-end">
+                                    <button onclick="event.stopPropagation(); deleteTask(${index})" class="text-xs text-red-600 hover:bg-red-50 p-1.5 rounded transition font-bold">Delete</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="notes-${index}" class="hidden pr-2 mt-1">
+                            ${notesSection || '<p class="text-xs text-gray-400 italic mt-1">No notes added for this task.</p>'}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleExpand(index) {
+            const notesEl = document.getElementById(`notes-${index}`);
+            if (notesEl) {
+                notesEl.classList.toggle('hidden');
+            }
+        }
+
+        function openModal() {
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-subject').value = '';
+            document.getElementById('task-date').value = '';
+            document.getElementById('task-notes').value = '';
+            document.getElementById('task-modal').classList.remove('hidden');
+            document.getElementById('task-title').focus();
+        }
+
+        function closeModal() {
+            document.getElementById('task-modal').classList.add('hidden');
+        }
+
+        function saveTask() {
+            const title = document.getElementById('task-title').value.trim();
+            const subject = document.getElementById('task-subject').value.trim();
+            const date = document.getElementById('task-date').value;
+            const notes = document.getElementById('task-notes').value.trim();
+
+            if (title) {
+                tasks.push({ title, subject, date, notes, done: false, submitted: false });
+                localStorage.setItem('study_hub_homework', JSON.stringify(tasks));
+                closeModal();
+                renderTasks();
+            }
+        }
+
+        function toggleStatus(index, field) {
+            // Toggle the clicked status
+            tasks[index][field] = !tasks[index][field];
+            
+            // Check if BOTH are now true
+            if (tasks[index].done && tasks[index].submitted) {
+                // Remove the task from the array if fully completed
+                tasks.splice(index, 1);
+            }
+            
+            // Save to local storage and re-render the list
+            localStorage.setItem('study_hub_homework', JSON.stringify(tasks));
+            renderTasks();
+        }
+
+        function deleteTask(index) {
+            tasks.splice(index, 1);
+            localStorage.setItem('study_hub_homework', JSON.stringify(tasks));
+            renderTasks();
+        }
+
+        renderTasks();
+    </script>
+</body>
+</html>

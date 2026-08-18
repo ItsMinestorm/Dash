@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subjects - Study Hub</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-black text-white h-screen w-screen flex flex-col justify-center items-center p-4 font-sans select-none">
+
+    <div class="w-full max-w-6xl mx-auto flex flex-col gap-4">
+        
+        <!-- Top Navigation / Header -->
+        <header class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+            <!-- Back to Home Button -->
+            <a href="index.html" class="bg-white text-black rounded-xl p-4 flex flex-col justify-center items-center shadow-lg hover:bg-gray-100 transition transform hover:scale-[1.02]">
+                <h1 class="text-lg font-bold tracking-wide">← Home</h1>
+                <p class="text-gray-600 text-[10px]">Return to dashboard</p>
+            </a>
+
+            <!-- Title & Summary -->
+            <div class="md:col-span-2 bg-white text-black rounded-xl p-4 flex justify-between items-center shadow-lg">
+                <div>
+                    <h2 class="text-xl font-bold">GCSE Subjects & Workspaces</h2>
+                    <p class="text-gray-600 text-xs">Select a subject to open your corkboard, mind maps, and flashcards</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Subjects Grid Area -->
+        <main class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            
+            <a href="subject-view.html?subject=Geography" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Geography</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
+                </div>
+                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
+            </a>
+
+            <a href="subject-view.html?subject=Business+Studies" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Business Studies</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
+                </div>
+                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
+            </a>
+
+            <a href="subject-view.html?subject=Music" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Music</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
+                </div>
+                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
+            </a>
+
+            <a href="subject-view.html?subject=Computer+Science" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Computer Science</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
+                </div>
+                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
+            </a>
+
+            <a href="subject-view.html?subject=English" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">English</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
+                </div>
+                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
+            </a>
+
+            <a href="subject-view.html?subject=Mathematics" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Mathematics</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
+                </div>
+                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
+            </a>
+
+            <a href="subject-view.html?subject=Combined+Science" class="bg-white text-black rounded-xl p-4 flex flex-col justify-between shadow-lg hover:bg-gray-50 transition transform hover:scale-[1.02] h-28">
+                <div>
+                    <h2 class="font-bold text-base">Combined Science</h2>
+                    <p class="text-gray-600 text-[11px] mt-0.5">Corkboard & Revision</p>
+                </div>
+                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Open Workspace →</div>
+            </a>
+
+        </main>
+
+    </div>
+</body>
+</html>
